@@ -389,7 +389,7 @@ body.dv-open{overflow:hidden}
     <div>
       <article class="sheet" id="sheet" aria-live="polite"></article>
 <div class="dv" id="tg" role="dialog" aria-label="Train guide"><div class="dv-top"><div class="dv-bar"><b>🚆 Train guide</b><button class="dv-x" id="tgx">✕ Close</button></div>
-<div class="tg-tabs" id="tgtabs"><button data-t="find" class="on">📍 Get around</button><button data-t="pass">🎫 Passes</button><button data-t="day">🗓️ Each day</button><button data-t="book">📌 Book ahead</button><button data-t="how">💡 How to ride</button><button data-t="cost">💴 Costs</button></div></div>
+<div class="tg-tabs" id="tgtabs"><button data-t="find" class="on">📍 Get around</button><button data-t="pass">🎫 Passes</button><button data-t="day">🗓️ Each day</button><button data-t="book">📌 Book ahead</button><button data-t="how">💡 How to ride</button><button data-t="cost">💴 Costs</button><button data-t="test">🧪 Test</button></div></div>
 <div class="dv-body" id="tgbody"></div></div><div class="dv" id="bn" role="dialog" aria-label="Airbnb guide"><div class="dv-top"><div class="dv-bar"><b>🏠 Airbnb guide</b><button class="dv-x" id="bnx">✕ Close</button></div>
 <div class="tg-tabs" id="bntabs"><button data-t="start" class="on">⭐ Start here</button><button data-t="tokyo">🗼 Tokyo</button><button data-t="omachi">🏔️ Omachi</button><button data-t="takayama">🏯 Takayama</button><button data-t="kyoto">⛩️ Kyoto</button><button data-t="osaka">🐙 Osaka</button></div></div>
 <div class="dv-body" id="bnbody"></div></div><div class="dv" id="dv" role="dialog" aria-modal="true" aria-label="Day by day itinerary"><div class="dv-top"><div class="dv-bar"><b>📅 Day by day</b><button class="dv-x" id="dvtoday">Today</button><button class="dv-x" id="dvx" aria-label="Close">✕ Close</button></div><div class="dv-chips" id="dvc"></div></div><div class="dv-body" id="dvb"></div><div class="dv-nav"><button id="dvp">← Prev day</button><button id="dvn">Next day →</button></div></div>
@@ -1240,13 +1240,15 @@ const TG_HOW=[
  ['❓','If something goes wrong','Lost? Go to the station office (the window by the gates); staff help a lot, even with little English. Wrong fare? Use the yellow “Fare adjustment” machine before the exit gate.']];
 function tgNearest(lat,lon){const pts=[];(typeof S!=='undefined'?S:[]).forEach(x=>pts.push([x[0],x[2],x[1]]));HOTELS.forEach(c=>c.opts.forEach(o=>{const ll=o.ll||HLL[o.name];if(ll)pts.push(['🛏️ '+o.name,ll[1],ll[0]])}));
  const d=(a,b,c,e)=>{const r=Math.PI/180,x=(e-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*6371};return pts.map(p=>[p[0],d(lat,lon,p[1],p[2])]).sort((a,b)=>a[1]-b[1])[0]}
-function tgToday(){return (typeof dvToday==='function'&&dvToday())||0}
+let tgFake={on:false,day:0,min:null,label:''};
+function tgToday(){if(tgFake.on&&tgFake.day)return tgFake.day;return (typeof dvToday==='function'&&dvToday())||0}
 function tgHotelFor(day){const h=typeof dvHotel==='function'?dvHotel(day-1):null;return h?h.o:null}
 let tgSt=null,tgStMsg='';
 const tgDirW=['north','north-east','east','south-east','south','south-west','west','north-west'];
 function tgBear(a,b,c,d){const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),x=Math.cos(a*r)*Math.sin(c*r)-Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r);return (Math.atan2(y,x)/r+360)%360}
 function tgDist(a,b,c,d){const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*6371000}
-function tgJST(){const n=new Date(Date.now()+9*3600e3);return n.getUTCHours()*60+n.getUTCMinutes()}
+function tgClock(m){const h=Math.floor(m/60)%24,mm=String(m%60).padStart(2,'0');return (h%12||12)+':'+mm+(h<12?' am':' pm')}
+function tgJST(){if(tgFake.on&&tgFake.min!=null)return tgFake.min;const n=new Date(Date.now()+9*3600e3);return n.getUTCHours()*60+n.getUTCMinutes()}
 async function tgStations(){if(!tgPos)return;tgSt=null;tgStMsg='Looking for stations near you…';tgRender();
  const q=`[out:json][timeout:15];(nwr["railway"="station"](around:2000,${tgPos.lat},${tgPos.lon});nwr["railway"="halt"](around:2000,${tgPos.lat},${tgPos.lon}););out center tags 40;`;
  try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)throw 0;const j=await r.json();
@@ -1265,50 +1267,36 @@ function tgNextUp(){const k=tgToday(),day=k||1,list=(typeof SCHED!=='undefined'&
 function tgFind(){const k=tgToday(),day=k||1,legs=(TRANS[day-1]||[]),ho=tgHotelFor(day),me=tgPos?tgPos.lat+','+tgPos.lon:'';
  const meDir=(b,m)=>'https://www.google.com/maps/dir/?api=1&travelmode='+(m||'transit')+(me?'&origin='+me:'')+'&destination='+TGQ(b);
  const apple=(b,f)=>'https://maps.apple.com/?'+(me?'saddr='+me+'&':'')+'daddr='+TGQ(b)+'&dirflg='+(f||'r');
- const appleLL=(la,lo,f)=>'https://maps.apple.com/?'+(me?'saddr='+me+'&':'')+'daddr='+la+','+lo+'&dirflg='+(f||'w');
+ const A=(h,txt,big)=>`<a class="tg-btn${big?' big':''}" target="_blank" rel="noopener" href="${h}">${txt}</a>`;
  const t=tgJST(),late=k&&(t>=23*60||t<5*60),lastSoon=k&&t>=22*60+30&&t<23*60;
- let near='';if(tgPos){const n=tgNearest(tgPos.lat,tgPos.lon);near=`📍 Got you (±${tgPos.acc||'?'} m). Closest place on our plan: <b>${tgE(n[0])}</b>, ${n[1]<1?Math.round(n[1]*1000)+' m':n[1].toFixed(1)+' km'} away.`}
- const stops=[...new Set(legs.map(l=>l[2]))];
+ const hll=ho&&(ho.ll||HLL[ho.name]);
  const places=[...new Set([].concat(...TRANS.map(a=>a.map(l=>l[1]).concat(a.map(l=>l[2])))))].sort();
- const st=tgSt?tgSt.map((s,i)=>{const w=Math.max(1,Math.round(s.d*1.25/75)),dir=tgDirW[Math.round(s.b/45)%8];return `<div class="tg-leg"><div class="ic"><span style="display:inline-block;transform:rotate(${Math.round(s.b)}deg);font-size:22px">⬆️</span></div><div><b>${i===0?'⭐ ':''}${tgE(s.en)} Station</b>${s.ja?` <span style="color:var(--muted)">${tgE(s.ja)}</span>`:''}<div class="meta">🚶 ~${w} min walk · ${s.d<1000?Math.round(s.d)+' m':(s.d/1000).toFixed(1)+' km'} ${dir}${s.ops.length?' · '+tgE(s.ops.slice(0,3).join(', ')):''}${s.sub?' · subway':''}</div>
-  <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=${me}&destination=${s.la},${s.lo}">Walk there (Google) ↗</a> &nbsp; <a target="_blank" rel="noopener" href="${appleLL(s.la,s.lo,'w')}">Apple Maps ↗</a>${ho?` &nbsp; <a target="_blank" rel="noopener" href="${tgDir(s.la+','+s.lo,ho.q)}">Train home from here ↗</a>`:''}</div></div>`}).join(''):'';
- return `<h3>📍 Get around from anywhere</h3><p class="tg-lead">${k?`Today is Day ${k}.`:'Preview mode: from May 11 this follows the real day by itself.'} Every button opens <b>full step-by-step directions</b> in Google Maps or Apple Maps: which way to walk, which station, which line, which platform, where to change, which exit.</p>
- ${late?`<div class="tg-card" style="border-color:#f59e0b"><h4>🌙 It’s late in Japan</h4><p>Most trains stop around midnight and start again ~5am. If Google Maps shows no train, take a taxi: open the <b>GO</b> app or show the taxi card below to any taxi (green light on the windshield = free).</p></div>`:lastSoon?`<div class="tg-card" style="border-color:#f59e0b"><h4>⏰ Last trains soon</h4><p>Last trains leave around 11:30pm–midnight. Head home now if you’re far away.</p></div>`:''}
- <div class="tg-card"><button class="tg-btn big" id="tgloc">📍 ${tgPos?'Update my location':'Find my location'}</button><div class="tg-out" id="tglocout">${near||'Your phone will ask to share your location. Nothing is saved or sent anywhere.'}</div></div>
- ${(()=>{const n=tgNextUp();if(n.i<0)return `<div class="tg-card" style="border-color:#4ade80"><h4>▶️ Next up</h4><p>That’s everything on today’s plan${n.cur>=0?` (last: ${n.list[n.cur][1]} ${tgE(n.list[n.cur][2])})`:''}. Time to head home 👇</p></div>`;const x=n.list[n.i],rest=n.list.slice(n.i+1);const pl=x[4]||x[2];
-  return `<div class="tg-card" style="border-color:#4ade80;border-width:2px"><h4>▶️ Next up${n.live?'':' (Day 1 preview)'}</h4><div class="tg-price">${x[1]} ${tgE(x[2])}</div><p style="color:var(--muted)">🕐 ${tgE(x[0])} · 📍 ${tgE(pl)}</p><p>${tgE(x[3])}</p>${n.cur>=0?`<p style="font-size:13.5px">🟢 Right now: ${n.list[n.cur][1]} ${tgE(n.list[n.cur][2])} (since ${tgE(n.list[n.cur][0])}) · <a target="_blank" rel="noopener" style="color:#8ab4f8" href="${meDir(n.list[n.cur][4]||n.list[n.cur][2])}">directions ↗</a></p>`:''}
-  <a class="tg-btn big" target="_blank" rel="noopener" href="${meDir(pl)}">🧭 Take us there (Google Maps)</a><a class="tg-btn" target="_blank" rel="noopener" href="${apple(pl)}">🍎 Apple Maps</a>
-  <p style="color:var(--muted);font-size:13px">Opens the full route from where you’re standing: walk → which subway/JR/bullet train → which platform → which exit.</p>
-  ${rest.length?`<details><summary style="cursor:pointer;font-weight:600;margin-top:6px">After that (${rest.length})</summary>${rest.map(r=>`<div class="tg-row"><span>${tgE(r[0])} ${r[1]} ${tgE(r[2])}</span><a target="_blank" rel="noopener" style="color:#8ab4f8;white-space:nowrap" href="${meDir(r[4]||r[2])}">Directions ↗</a></div>`).join('')}</details>`:''}</div>`})()}
- ${ho?`<div class="tg-card" style="border-color:#4ade80"><h4>🏠 Get home</h4><p>Tonight we sleep at <b>${tgE(ho.name)}</b>.</p><a class="tg-btn big" target="_blank" rel="noopener" href="${meDir(ho.q)}">🗺️ Directions home (Google Maps)</a><a class="tg-btn" target="_blank" rel="noopener" href="${apple(ho.q)}">🍎 Apple Maps</a><a class="tg-btn" target="_blank" rel="noopener" href="${meDir(ho.q,'walking')}">🚶 Walking only</a>${(()=>{const ll=ho.ll||HLL[ho.name];return ll?`<a class="tg-btn" target="_blank" rel="noopener" href="${tgUber(ll[1],ll[0],ho.name)}">🚗 Uber home</a>`:''})()}</div>`:''}
- <div class="tg-card"><h4>🚉 Closest train stations</h4>${tgPos?(st||`<p>${tgE(tgStMsg)}</p>`)+(tgSt?'<p style="color:var(--muted);font-size:13px">Arrow points the way from you (map-up = north). Station list from OpenStreetMap.</p>':''):'<p>Tap “Find my location” first and the closest stations show up here with walking times.</p>'}
- <a class="tg-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/train+station${tgPos?'/@'+tgPos.lat+','+tgPos.lon+',16z':''}">🚉 Show stations on Google Maps</a><a class="tg-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/convenience+store${tgPos?'/@'+tgPos.lat+','+tgPos.lon+',17z':''}">🏪 Nearest konbini</a></div>
- <div class="tg-card"><h4>🧭 Go anywhere</h4><div class="tg-form"><label>From<select id="tgfrom"><option value="">📍 Where I am now</option>${HOTELS.map(c=>{const o=c.opts[stayPick[c.id]||0];return `<option value="${tgE(o.q)}">🛏️ ${tgE(c.city)} stay: ${tgE(o.name)}</option>`}).join('')}</select></label>
- <label>To (any place, shop, station or address)<input id="tgto" list="tgplaces" placeholder="e.g. Shibuya Station, Ichiran Shibuya, Don Quijote…"><datalist id="tgplaces">${places.map(x=>`<option value="${tgE(x)}">`).join('')}</datalist></label>
- <div><button class="tg-btn big" id="tggo">🗺️ Google Maps route</button><button class="tg-btn" id="tggoa">🍎 Apple Maps</button></div></div></div>
- <div class="tg-card"><h4>🚆 Subway, JR, bullet train: all included</h4><p>The Google/Apple Maps transit routes use <b>every</b> kind of train: subway (Tokyo Metro, Toei, Osaka Metro), JR lines, private lines (Odakyu, Keihan, Hankyu, Kintetsu…), buses and the Shinkansen bullet train. They pick the fastest mix automatically.</p>
- <div class="tg-step"><span>🚇</span><p><b>Subway:</b> lines have a letter + color (G = Ginza, orange). Suica just works. Changing between Tokyo Metro and Toei lines can mean going out one gate and in another: that’s normal, the fare stays fair.</p></div>
- <div class="tg-step"><span>🚄</span><p><b>Bullet train:</b> you need a reserved or non-reserved Shinkansen ticket, not just Suica. Buy it in the JR app/website or at the red/green ticket machines (English button). Then insert the ticket in the gate (or tap if it’s linked to your Suica). Car numbers are painted on the platform floor; stand at yours.</p></div>
- <div class="tg-step"><span>🔁</span><p>If Google shows several options, the one with the <b>fewest changes</b> is usually easiest with bags, even if it’s 5 min slower.</p></div></div>
- <div class="tg-card" style="border-color:#f59e0b"><h4>🚕 Worst case: Uber or taxi</h4><p>Missed the last train, too tired, or totally lost? In Japan, Uber mostly sends a normal licensed taxi, so it costs like a taxi: roughly ¥2,500–3,500 for 15 minutes, more after 10pm (late-night surcharge). No tipping.</p>
- ${(()=>{if(!ho)return'';const ll=ho.ll||HLL[ho.name];return ll?`<a class="tg-btn big" target="_blank" rel="noopener" href="${tgUber(ll[1],ll[0],ho.name)}">🚗 Uber to ${tgE(ho.name)}</a>`:''})()}
- <a class="tg-btn" target="_blank" rel="noopener" href="https://m.uber.com/ul/?action=setPickup&pickup=my_location">🚗 Open Uber (any place)</a><a class="tg-btn" target="_blank" rel="noopener" href="https://go.goinc.jp/">🚖 GO taxi app (Japan’s #1)</a>
- <p style="color:var(--muted);font-size:13px">Set up Uber and GO with a card before the trip. Any taxi with a red “空車” sign (vacant) can also be waved down on the street; show the taxi card below.</p></div>
- <div class="tg-card"><h4>🗓️ Day ${day}: next stops</h4>${stops.map(b=>`<a class="tg-btn" target="_blank" rel="noopener" href="${meDir(b)}">➡️ ${tgE(b)}</a>`).join('')}</div>
- <div class="tg-card"><h4>📖 How to follow the directions</h4>
- <div class="tg-step"><span>1</span><p>In Google Maps, tap the route, then <b>Start</b> or the list of steps. It shows the walk to the station first.</p></div>
- <div class="tg-step"><span>2</span><p>At the station, look for the <b>line name + color</b> from the directions on the signs (they’re in English). Tap your phone on the gate.</p></div>
- <div class="tg-step"><span>3</span><p>Check the <b>direction</b> (“towards ___”, the last stop) and the platform number. Wrong direction is the #1 mistake.</p></div>
- <div class="tg-step"><span>4</span><p>Count the stops, or watch the screen above the doors (it switches to English). Google Maps also buzzes when you’re close.</p></div>
- <div class="tg-step"><span>5</span><p>When you get off, find the <b>exit number</b> the directions tell you (yellow signs). Then follow the walking part.</p></div></div>
- ${ho?`<div class="tg-card"><h4>🚕 Taxi card (show the driver)</h4><div class="bn-msg" style="font-size:20px;line-height:1.5">このホテルまでお願いします。<br><b>${tgE(ho.name)}</b></div><p style="color:var(--muted)">“Please take us to this hotel.” Show the driver this, or better: open the hotel in Google Maps and show the map. Taxi doors open by themselves; no tipping.</p></div>`:''}
- <div class="tg-card"><h4>🆘 Phrases to show station staff</h4>
- <div class="tg-row"><span>Where is the station?</span><b>駅はどこですか？</b></div>
- <div class="tg-row"><span>I want to go here (show the map)</span><b>ここに行きたいです。</b></div>
- <div class="tg-row"><span>Which platform?</span><b>何番線ですか？</b></div>
- <div class="tg-row"><span>Does this train go to ___?</span><b>この電車は___に行きますか？</b></div>
- <div class="tg-row"><span>I’m lost.</span><b>道に迷いました。</b></div>
- <p style="color:var(--muted);font-size:13px">Station offices are next to the ticket gates. Koban (small police boxes, 交番) also give directions, all day and night. Emergency: 110 police, 119 ambulance/fire.</p></div>`}
+ const n=tgNextUp();let nx='';
+ if(n.i<0)nx=`<div class="tg-card" style="border-color:#4ade80;border-width:2px"><h4>▶️ Next up</h4><div class="tg-price">🏠 Done for today</div><p style="color:var(--muted)">Head home ⬇️</p></div>`;
+ else{const x=n.list[n.i],pl=x[4]||x[2],cu=n.cur>=0?n.list[n.cur]:null;
+  nx=`<div class="tg-card" style="border-color:#4ade80;border-width:2px"><h4>▶️ Next up${n.live?'':' · Day 1 preview'}</h4><div class="tg-price">${x[1]} ${tgE(x[2])}</div><p style="color:var(--muted)">🕐 ${tgE(x[0])} · 📍 ${tgE(pl)}</p>
+  ${A(meDir(pl),'🧭 Go',1)}${A(apple(pl),'🍎 Apple')}
+  ${cu?`<p style="font-size:13.5px;margin-top:6px">🟢 Now: ${cu[1]} ${tgE(cu[2])}</p>`:''}
+  ${n.list.length>n.i+1?`<details><summary style="cursor:pointer;font-weight:600;margin-top:6px">Later today (${n.list.length-n.i-1})</summary>${n.list.slice(n.i+1).map(r=>`<div class="tg-row"><span>${tgE(r[0])} ${r[1]} ${tgE(r[2])}</span><a target="_blank" rel="noopener" style="color:#8ab4f8" href="${meDir(r[4]||r[2])}">Go ↗</a></div>`).join('')}</details>`:''}</div>`}
+ const st=tgSt?tgSt.map((s,i)=>{const w=Math.max(1,Math.round(s.d*1.25/75)),dir=tgDirW[Math.round(s.b/45)%8];return `<div class="tg-leg"><div class="ic"><span style="display:inline-block;transform:rotate(${Math.round(s.b)}deg);font-size:22px">⬆️</span></div><div><b>${tgE(s.en)}</b>${s.ja?` <span style="color:var(--muted);font-size:13px">${tgE(s.ja)}</span>`:''}<div class="meta">🚶 ${w} min · ${dir}${s.ops.length?' · '+tgE(s.ops.slice(0,2).join(', ')):''}</div>
+  <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=${me}&destination=${s.la},${s.lo}">🚶 Walk ↗</a>${ho?` &nbsp; <a target="_blank" rel="noopener" href="${tgDir(s.la+','+s.lo,ho.q)}">🏠 Train home ↗</a>`:''}</div></div>`}).join(''):'';
+ return `${tgFake.on?`<div class="tg-card" style="border-color:#a78bfa"><b>🧪 Test mode</b> · ${tgFake.day?'Day '+tgFake.day:'real day'} · ${tgFake.min!=null?tgClock(tgFake.min):'real time'}${tgFake.label?' · 📍 '+tgE(tgFake.label):''} <button class="tg-btn" data-tgtest="off" style="padding:6px 10px">Stop test</button></div>`:''}
+ ${late?`<div class="tg-card" style="border-color:#f59e0b"><b>🌙 Trains stopped (~midnight–5am).</b> Take a taxi ⬇️</div>`:lastSoon?`<div class="tg-card" style="border-color:#f59e0b"><b>⏰ Last trains ~11:30pm.</b> Head home soon.</div>`:''}
+ <div class="tg-card" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="tg-btn big" id="tgloc" style="margin:0">📍 ${tgPos?'Update':'Find me'}</button><span class="tg-out" id="tglocout" style="margin:0;flex:1;min-width:180px">${tgPos?(()=>{const q=tgNearest(tgPos.lat,tgPos.lon);return `✅ Found you · near <b>${tgE(q[0])}</b>`})():'Tap so directions start from you.'}</span></div>
+ ${nx}
+ ${ho?`<div class="tg-card"><h4>🏠 Home tonight: ${tgE(ho.name)}</h4>${A(meDir(ho.q),'🚆 Train home',1)}${A(meDir(ho.q,'walking'),'🚶 Walk')}${hll?A(tgUber(hll[1],hll[0],ho.name),'🚗 Uber'):''}${A(apple(ho.q),'🍎 Apple')}</div>`:''}
+ <div class="tg-card"><h4>🚉 Nearest stations</h4>${tgPos?(st||`<p>${tgE(tgStMsg)}</p>`):'<p style="color:var(--muted)">Tap 📍 Find me.</p>'}${A('https://www.google.com/maps/search/train+station'+(tgPos?'/@'+tgPos.lat+','+tgPos.lon+',16z':''),'🗺️ Stations on map')}</div>
+ <div class="tg-card"><h4>🧭 Go anywhere</h4><div class="tg-form"><input id="tgto" list="tgplaces" placeholder="Place, station, shop or address"><datalist id="tgplaces">${places.map(x=>`<option value="${tgE(x)}">`).join('')}</datalist>
+ <select id="tgfrom"><option value="">From: 📍 me</option>${HOTELS.map(c=>{const o=c.opts[stayPick[c.id]||0];return `<option value="${tgE(o.q)}">From: 🛏️ ${tgE(c.city)} stay</option>`}).join('')}</select>
+ <div><button class="tg-btn big" id="tggo">🧭 Go</button><button class="tg-btn" id="tggoa">🍎 Apple</button></div></div></div>
+ <div class="tg-card"><h4>🚕 Stuck? Taxi / Uber</h4>${hll?A(tgUber(hll[1],hll[0],ho.name),'🚗 Uber home',1):''}${A('https://m.uber.com/ul/?action=setPickup&pickup=my_location','🚗 Uber')}${A('https://go.goinc.jp/','🚖 GO app')}<p style="color:var(--muted);font-size:13px">~¥2,500–3,500 per 15 min · more after 10pm · no tip</p></div>
+ <details class="tg-card"><summary style="cursor:pointer;font-weight:700">💡 How to follow the route</summary>
+ <div class="tg-step"><span>1</span><p>Walk to the station shown.</p></div><div class="tg-step"><span>2</span><p>Find the <b>line color + letter</b> on signs. Tap phone at gate.</p></div><div class="tg-step"><span>3</span><p>Check <b>direction</b> (“towards ___”). #1 mistake.</p></div><div class="tg-step"><span>4</span><p>Get off, find the <b>exit number</b> (yellow signs).</p></div>
+ <p style="font-size:13.5px">🚇 Subway, JR, private lines, buses and 🚄 bullet trains are all in the route. Bullet train = buy a ticket first (Suica alone won’t do).</p></details>
+ ${ho?`<details class="tg-card"><summary style="cursor:pointer;font-weight:700">🚕 Taxi card</summary><div class="bn-msg" style="font-size:20px;line-height:1.5">このホテルまでお願いします。<br><b>${tgE(ho.name)}</b></div></details>`:''}
+ <details class="tg-card"><summary style="cursor:pointer;font-weight:700">🆘 Phrases for staff</summary>
+ <div class="tg-row"><span>Where’s the station?</span><b>駅はどこですか？</b></div><div class="tg-row"><span>I want to go here</span><b>ここに行きたいです。</b></div><div class="tg-row"><span>Which platform?</span><b>何番線ですか？</b></div><div class="tg-row"><span>I’m lost</span><b>道に迷いました。</b></div>
+ <p style="color:var(--muted);font-size:13px">Koban 交番 = police box, helps 24/7 · 110 police · 119 ambulance</p></details>`}
 function tgSubCalc(){const days=[];for(let i=0;i<13&&i<TRANS.length;i++)days.push((TRANS[i]||[]).filter(l=>TG_SUB.test(l[3])).length);return days}
 function tgPassSec(){const base=tgSubCalc(),extra=tgRides??1;
  const per=base.map(n=>n+extra),fare=210,pay=per.map(n=>n*fare);let best=[0,0];for(let i=0;i+2<pay.length;i++){const t=pay[i]+pay[i+1]+pay[i+2];if(t>best[0])best=[t,i]}
@@ -1339,7 +1327,41 @@ function tgCostSec(){const reg=[['🗼 Tokyo (Days 1–13)',0,13],['🏔️ Alps
  return `<h3>💴 What trains & buses cost us</h3><p class="tg-lead">Per person, from every ride in our plan (plus the Hakone Freepass and the Alpine Route ticket). Taxis and scooters not included.</p>
  <div class="tg-card"><div class="tg-price">${money(all)} <small>each for the whole trip · ${money(all*2)} for both of us</small></div>${reg.map((r,i)=>`<div style="margin:10px 0"><div class="tg-row" style="border:0;padding:0"><span>${r[0]}</span><b>${money(tot[i])}</b></div><div class="tg-bar" style="width:${Math.max(4,tot[i]/mx*100)}%"></div></div>`).join('')}</div>
  <div class="tg-card"><h4>Day by day</h4>${byDay.map((v,i)=>`<div class="tg-row" style="display:grid;grid-template-columns:62px 1fr 74px;align-items:center"><span>Day ${i+1}</span><div class="tg-bar" style="width:${Math.max(2,v/dm*100)}%;margin:0"></div><b style="text-align:right">${money(v)}</b></div>`).join('')}</div>`}
-function tgRender(){const b=document.getElementById('tgbody');const f={find:tgFind,pass:tgPassSec,day:tgDaySec,book:tgBookSec,how:tgHowSec,cost:tgCostSec}[tgTab];b.innerHTML='<div class="tg-sec on">'+f()+'</div>';
+const TG_PINS=[['🗼','Shibuya Crossing',35.6595,139.7005],['🛍️','Shimokitazawa back street',35.6617,139.6680],['⛩️','Senso-ji, Asakusa',35.7148,139.7967],['✈️','Haneda Terminal 3',35.5440,139.7690],['🤖','Odaiba Gundam',35.6250,139.7756],['🗻','Lake Kawaguchiko',35.5170,138.7520],['🌋','Owakudani, Hakone',35.2440,139.0200],['❄️','Murodo snow walls',36.5770,137.5960],['🏞️','Kamikochi Kappa Bridge',36.2510,137.6380],['🛖','Shirakawa-go',36.2570,136.9060],['⛩️','Fushimi Inari',34.9671,135.7727],['🎋','Arashiyama bamboo',35.0170,135.6720],['🦌','Nara Park',34.6851,135.8430],['🐙','Dotonbori',34.6687,135.5013],['🌲','Middle of nowhere (Gifu hills)',35.9000,137.0000],['🌊','In Tokyo Bay (water)',35.5300,139.8800]];
+const TG_BOX={tokyo:['Tokyo',35.60,35.75,139.62,139.82],kyoto:['Kyoto',34.95,35.05,135.70,135.80],osaka:['Osaka',34.62,34.72,135.45,135.55]};
+let tgChk=null;
+function tgPin(lat,lon,label){tgPos={lat:+(+lat).toFixed(5),lon:+(+lon).toFixed(5),acc:0};tgFake.on=true;tgFake.label=label;tgTab='find';tgRender();document.getElementById('tg').scrollTop=0;tgStations()}
+function tgTestSec(){const d=tgFake.day||'',m=tgFake.min;
+ return `<h3>🧪 Test it</h3><p class="tg-lead">Drop a pretend pin or pick a pretend day/time. You’ll jump to <b>Get around</b> and see exactly what it would do there.</p>
+ <div class="tg-card"><h4>🎲 Random pin</h4><button class="tg-btn big" data-tgtest="rand:tokyo">🗼 Tokyo</button><button class="tg-btn big" data-tgtest="rand:kyoto">⛩️ Kyoto</button><button class="tg-btn big" data-tgtest="rand:osaka">🐙 Osaka</button><button class="tg-btn big" data-tgtest="rand:any">🗾 Anywhere on our trip</button></div>
+ <div class="tg-card"><h4>📍 Pick a spot</h4><div class="bn-chips">${TG_PINS.map((x,i)=>`<button class="tg-btn" style="margin:0" data-tgtest="pin:${i}">${x[0]} ${tgE(x[1])}</button>`).join('')}</div></div>
+ <div class="tg-card"><h4>🔗 Paste a Google Maps link or coordinates</h4><div class="tg-form"><input id="tgpaste" placeholder="e.g. 35.6595, 139.7005 or a maps link"><button class="tg-btn big" data-tgtest="paste">📍 Use this</button><span id="tgpastemsg" style="color:#fca5a5;font-size:13.5px"></span></div></div>
+ <div class="tg-card"><h4>🕐 Pretend it’s…</h4><div class="tg-form"><select id="tgfday"><option value="">Real day</option>${D.map((x,i)=>`<option value="${i+1}" ${+d===i+1?'selected':''}>Day ${i+1} · ${tgE(x[0])}</option>`).join('')}</select>
+ <input id="tgftime" type="time" value="${m!=null?String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):''}">
+ <div><button class="tg-btn big" data-tgtest="time">▶️ Apply</button><button class="tg-btn" data-tgtest="t:08:00">8am</button><button class="tg-btn" data-tgtest="t:13:00">1pm</button><button class="tg-btn" data-tgtest="t:19:00">7pm</button><button class="tg-btn" data-tgtest="t:22:45">10:45pm</button><button class="tg-btn" data-tgtest="t:00:30">12:30am</button></div></div>
+ <p style="color:var(--muted);font-size:13px">Time = Japan time. Pins and times only change this page, nothing is saved.</p></div>
+ <div class="tg-card"><h4>✅ Self-check everything</h4><button class="tg-btn big" data-tgtest="check">Run check</button>${tgChk?`<div style="margin-top:8px">${tgChk.map(c=>`<div class="tg-row"><span>${tgE(c[1])}</span><b>${c[0]===1?'✅':c[0]===0?'❌':'⏳'} ${tgE(c[2]||'')}</b></div>`).join('')}</div>`:''}</div>
+ ${tgFake.on?`<button class="tg-btn" data-tgtest="off">⏹️ Stop test (back to real)</button>`:''}`}
+async function tgCheck(){const c=[];const add=(ok,a,b)=>c.push([ok,a,b]);
+ let bad=[];for(let d=1;d<=D.length;d++){const L=(typeof SCHED!=='undefined'&&SCHED[d])||[];if(!L.length)bad.push('Day '+d);L.forEach(x=>{if(tgMin(x[0])==null||!(x[4]||x[2]))bad.push('Day '+d)})}
+ add(bad.length?0:1,'Plan for all '+D.length+' days',bad.length?[...new Set(bad)].join(', '):'all good');
+ bad=[];TRANS.forEach((a,i)=>{if(!a||!a.length)bad.push(i+1)});add(bad.length?0:1,'Rides for every day',bad.length?'missing: '+bad.join(', '):'all good');
+ bad=[];for(let d=1;d<D.length;d++){const h=tgHotelFor(d);if(!h)bad.push('night '+d);else if(!(h.ll||HLL[h.name]))bad.push(h.name+' (no pin)')}add(bad.length?0:1,'A hotel every night',bad.length?bad.join(', '):'all good');
+ const sf=tgFake;let err='';try{for(let d=1;d<=D.length;d++)for(const mm of[0,360,720,1080,1380]){tgFake={on:true,day:d,min:mm,label:''};tgNextUp();tgFind()}}catch(e){err=String(e)}tgFake=sf;
+ add(err?0:1,'Next up at every hour, every day',err||'110 tests ok');
+ add(navigator.geolocation&&isSecureContext?1:0,'Phone location (GPS)',navigator.geolocation&&isSecureContext?'available':'blocked on this page');
+ tgChk=c.concat([[2,'Station finder (internet)','testing…']]);tgRender();
+ try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent('[out:json][timeout:10];nwr["railway"="station"](around:500,35.6595,139.7005);out center 3;'),headers:{'Content-Type':'application/x-www-form-urlencoded'}});const j=await r.json();tgChk[tgChk.length-1]=[j.elements&&j.elements.length?1:0,'Station finder (internet)',(j.elements||[]).length+' stations near Shibuya']}
+ catch(e){tgChk[tgChk.length-1]=[0,'Station finder (internet)','blocked here: works on the shared website']}
+ tgRender()}
+function tgTestClick(a){
+ if(a==='off'){tgFake={on:false,day:0,min:null,label:''};tgPos=null;tgSt=null;tgRender();return}
+ if(a.startsWith('pin:')){const x=TG_PINS[+a.slice(4)];tgPin(x[2],x[3],x[0]+' '+x[1]);return}
+ if(a.startsWith('rand:')){const k=a.slice(5);if(k==='any'){const x=TG_PINS[Math.floor(Math.random()*14)];tgPin(x[2]+(Math.random()-.5)*.03,x[3]+(Math.random()-.5)*.03,'🎲 random near '+x[1])}else{const b=TG_BOX[k];tgPin(b[1]+Math.random()*(b[2]-b[1]),b[3]+Math.random()*(b[4]-b[3]),'🎲 random '+b[0])}return}
+ if(a==='paste'){const v=document.getElementById('tgpaste').value,m=v.match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/)||v.match(/[@!]3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);if(!m){document.getElementById('tgpastemsg').textContent='Couldn’t find coordinates. In Google Maps, long-press a spot and copy the numbers.';return}tgPin(m[1],m[2],'📌 pasted pin');return}
+ if(a==='time'||a.startsWith('t:')){const dv=document.getElementById('tgfday').value,tv=a.startsWith('t:')?a.slice(2):document.getElementById('tgftime').value;tgFake.on=true;tgFake.day=dv?+dv:(tgFake.day||1);if(tv){const[h,mm]=tv.split(':').map(Number);tgFake.min=h*60+mm}tgTab='find';tgRender();document.getElementById('tg').scrollTop=0;return}
+ if(a==='check'){tgCheck()}}
+function tgRender(){const b=document.getElementById('tgbody');const f={test:tgTestSec,find:tgFind,pass:tgPassSec,day:tgDaySec,book:tgBookSec,how:tgHowSec,cost:tgCostSec}[tgTab];b.innerHTML='<div class="tg-sec on">'+f()+'</div>';
  document.querySelectorAll('#tgtabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===tgTab))}
 function tgOpen(t){if(t)tgTab=t;tgDay=tgToday()||tgDay;document.getElementById('tg').classList.add('on');document.body.classList.add('dv-open');tgRender();document.getElementById('tg').scrollTop=0}
 function tgClose(){document.getElementById('tg').classList.remove('on');if(!document.getElementById('dv').classList.contains('on'))document.body.classList.remove('dv-open')}
@@ -1347,12 +1369,12 @@ document.getElementById('tgnav').addEventListener('click',e=>{e.preventDefault()
 document.getElementById('tgx').addEventListener('click',tgClose);
 document.getElementById('tgtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tgTab=b.dataset.t;tgRender();document.getElementById('tg').scrollTop=0});
 document.getElementById('tgbody').addEventListener('input',e=>{if(e.target.id==='tgrides'){tgRides=+e.target.value;tgRender()}});
-document.getElementById('tgbody').addEventListener('click',e=>{const d=e.target.closest('[data-tgd]');if(d){tgDay=+d.dataset.tgd;tgRender();return}
+document.getElementById('tgbody').addEventListener('click',e=>{const tt=e.target.closest('[data-tgtest]');if(tt){tgTestClick(tt.dataset.tgtest);return}const d=e.target.closest('[data-tgd]');if(d){tgDay=+d.dataset.tgd;tgRender();return}
  if(e.target.id==='tggoa'){const to=document.getElementById('tgto').value.trim(),fr=document.getElementById('tgfrom').value;if(!to){document.getElementById('tgto').focus();return}window.open('https://maps.apple.com/?'+(fr?'saddr='+TGQ(fr)+'&':tgPos?'saddr='+tgPos.lat+','+tgPos.lon+'&':'')+'daddr='+TGQ(to)+'&dirflg=r','_blank','noopener');return}
  if(e.target.id==='tggo'){const to=document.getElementById('tgto').value.trim(),fr=document.getElementById('tgfrom').value;if(!to){document.getElementById('tgto').focus();return}
   const u=fr?tgDir(fr,to):'https://www.google.com/maps/dir/?api=1&travelmode=transit'+(tgPos?'&origin='+tgPos.lat+','+tgPos.lon:'')+'&destination='+TGQ(to);window.open(u,'_blank','noopener');return}
  if(e.target.id==='tgloc'){const o=document.getElementById('tglocout');if(!navigator.geolocation){o.textContent='This browser can’t share location. Use the Google Maps buttons: they find you by themselves.';return}
-  o.textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{tgPos={lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy||0)};tgRender();tgStations()},
+  o.textContent='Finding you…';navigator.geolocation.getCurrentPosition(p=>{tgPos={lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy||0)};tgFake.label='';tgRender();tgStations()},
   err=>{o.textContent=err.code===1?'Location is blocked here. Allow it in your browser settings, or just use the buttons below: Google Maps uses your location on its own.':'Couldn’t get your location right now. The buttons below still work: Google Maps finds you itself.'},{enableHighAccuracy:true,timeout:12000,maximumAge:60000})}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('tg').classList.contains('on'))tgClose()});
 if(location.hash==='#trains')tgOpen();

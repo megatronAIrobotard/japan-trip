@@ -261,6 +261,44 @@ body.dv-open{overflow:hidden}
 .dv-nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;gap:8px;padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
 .dv-nav button{flex:1;font:600 15px Roboto,system-ui,sans-serif;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
 .dv-nav button:disabled{opacity:.35}
+
+.dv2-head{margin:0 0 14px}
+.dv2-pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.dv2-pills span{font-size:14px;padding:7px 12px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+.dv2-wrap{display:grid;gap:16px;align-items:start}
+@media(min-width:900px){.dv2-wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.dv2-side{position:sticky;top:120px}.dv2-it .dv2-inline{display:none!important}}
+@media(max-width:899px){.dv2-side{display:none}}
+.dv2-list{display:grid;gap:10px}
+.dv2-it{border:1px solid var(--line);border-radius:16px;background:var(--soft);overflow:hidden;cursor:pointer;transition:border-color .15s,transform .15s}
+.dv2-it:hover{border-color:#3b5560}
+.dv2-it.on{border-color:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.12)}
+.dv2-row{display:grid;grid-template-columns:54px 1fr auto;gap:12px;align-items:center;padding:12px 14px}
+.dv2-em{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-size:28px;background:var(--panel);overflow:hidden}
+.dv2-em img{width:100%;height:100%;object-fit:cover}
+.dv2-t{font-size:12.5px;font-weight:700;color:#4ade80;letter-spacing:.02em}
+.dv2-ti{font-size:17px;font-weight:700;line-height:1.25;margin:1px 0 2px}
+.dv2-d{font-size:14px;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dv2-chev{color:var(--muted);font-size:18px}
+.dv2-inline{padding:0 14px 14px}
+.dv2-photo{position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#1f3b3a,#24324a);aspect-ratio:16/10;display:grid;place-items:center;font-size:64px}
+.dv2-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dv2-cred{position:absolute;right:8px;bottom:8px;font-size:11px;padding:3px 7px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;text-decoration:none}
+.dv2-card{border:1px solid var(--line);border-radius:18px;background:var(--soft);overflow:hidden}
+.dv2-body{padding:14px 16px 16px}
+.dv2-body h3{margin:2px 0 6px;font-size:22px}
+.dv2-body p{margin:0 0 10px;font-size:15.5px;line-height:1.55}
+.dv2-wiki{font-size:14px;color:var(--muted)}
+.dv2-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.dv2-btns a{font-size:14px;font-weight:600;padding:9px 13px;border-radius:12px;background:var(--panel);border:1px solid var(--line);color:var(--ink);text-decoration:none}
+.dv2-more{margin-top:18px;display:grid;gap:8px}
+.dv2-more details{border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:0 14px}
+.dv2-more summary{cursor:pointer;font-weight:600;padding:13px 0;font-size:15.5px;list-style:none}
+.dv2-more summary::-webkit-details-marker{display:none}
+.dv2-more summary:after{content:"＋";float:right;color:var(--muted)}
+.dv2-more details[open] summary:after{content:"−"}
+.dv2-more .in{padding:0 0 14px;font-size:14.5px;line-height:1.55}
+.dv2-more .in p{margin:0 0 8px}
+
 .dv-open-btn{display:block;width:100%;margin:10px 0 0;font:600 15px Roboto,system-ui,sans-serif;padding:12px;border-radius:12px;border:0;background:#4ade80;color:#06210f;cursor:pointer}
 </style>
 <script src="config.js"></script>
@@ -672,6 +710,30 @@ const SCHED={
 ["10:00 am","🧾","Tax-refund check","Customs counter before security: show passport + receipts.","Kansai International Airport"],
 ["Afternoon","✈️","Fly home","Bye Japan 🇯🇵","Kansai International Airport"]]};
 
+// Wikipedia article for each plan stop (photo + short intro come from it)
+const WIKI={"1.0":"Haneda Airport","1.1":"Shinjuku","1.2":"Shibuya Crossing","1.3":"Shibuya Scramble Square","1.4":"Shibuya",
+"2.0":"Meiji Shrine","2.1":"Takeshita Street","2.2":"Omotesandō","2.3":"Harajuku","2.4":"Tokyo Metropolitan Government Building","2.5":"Kabukichō",
+"3.0":"Shinjuku Expressway Bus Terminal","3.1":"Arakurayama Sengen Park","3.2":"Phlox subulata","3.3":"Hōtō","3.4":"Lake Kawaguchi","3.5":"Kawaguchiko Station",
+"4.0":"Shimokitazawa","4.1":"Kōenji","4.2":"TeamLab Planets","4.3":"Rainbow Bridge (Tokyo)",
+"5.0":"Sanja Matsuri","5.1":"Akihabara","5.2":"Ameya-Yokochō","5.3":"Akihabara","5.4":"Unagi","5.5":"Sunshine 60",
+"6.0":"Ōi Racecourse","6.1":"Tokyo International Forum","6.2":"Ginza","6.3":"Ginza","6.4":"Shibuya",
+"7.0":"Sensō-ji","7.1":"Sumo","7.2":"Sumida River","7.3":"Tokyo Skytree",
+"8.0":"Kamakura","8.1":"Kōtoku-in","8.2":"Hase-dera (Kamakura)","8.3":"Enoshima","8.4":"Enoshima",
+"9.0":"Papaver rhoeas","9.1":"Kichijōji","9.2":"Ghibli Museum","9.3":"Shibuya","9.4":"Round One Corporation",
+"10.0":"Odaiba","10.1":"Joypolis","10.2":"Odaiba","10.3":"Rainbow Bridge (Tokyo)","10.4":"Tokyo Tower",
+"11.0":"Romancecar","11.1":"Hakone Tozan Line","11.2":"Ōwakudani","11.3":"Lake Ashi","11.4":"Hakone Shrine","11.5":"Shinjuku",
+"12.0":"CupNoodles Museum Yokohama","12.1":"Yokohama Red Brick Warehouse","12.2":"Yamashita Park","12.3":"Yokohama Chinatown","12.4":"Cosmo Clock 21","12.5":"Shibuya",
+"13.0":"Yoyogi Park","13.1":"Nakano Broadway","13.2":"Sunshine City, Tokyo","13.3":"Yamato Transport","13.4":"Shinjuku",
+"14.0":"Azusa (train)","14.1":"Matsumoto Castle","14.2":"Matsumoto, Nagano","14.3":"Shinano-Ōmachi Station","14.4":"Ōmachi, Nagano",
+"15.0":"Tateyama Kurobe Alpine Route","15.1":"Kurobe Dam","15.2":"Tateyama Ropeway","15.3":"Murodō","15.4":"Murodō Station","15.5":"Takayama, Gifu",
+"16.0":"Kamikōchi","16.1":"Azusa River","16.2":"Kamikōchi","16.3":"Hotaka Mountains","16.4":"Ryokan (inn)",
+"17.0":"Takayama Jin'ya","17.1":"Shirakawa-gō","17.2":"Historic Villages of Shirakawa-gō and Gokayama","17.3":"Kanazawa Station","17.4":"Ponto-chō",
+"18.0":"Fushimi Inari-taisha","18.1":"Gion","18.2":"Teramachi Street","18.3":"Kiyomizu-dera","18.4":"Hōkan-ji","18.5":"Kamo River",
+"19.0":"Sagano Bamboo Forest","19.1":"Iwatayama Monkey Park","19.2":"Arashiyama","19.3":"Rurikō-in","19.4":"Nishiki Market",
+"20.0":"Nara Park","20.1":"Mochi","20.2":"Tōdai-ji","20.3":"Wagyu","20.4":"Dōtonbori","20.5":"Umeda Sky Building",
+"21.0":"Minoh","21.1":"Osaka Castle","21.2":"Amerikamura","21.3":"Snow crab","21.4":"Shinsekai",
+"22.0":"Namba","22.1":"Rapi:t","22.2":"Kansai International Airport","22.3":"Kansai International Airport"};
+
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mineSum=d=>(mine[d]||[]).reduce((a,m)=>a+(+m.cost||0),0),mineHrs=d=>(mine[d]||[]).reduce((a,m)=>a+(+m.hrs||0),0),allMine=()=>Object.keys(mine).reduce((a,d)=>a+mineSum(d),0);
 try{booked=JSON.parse(localStorage.getItem('jpt-booked')||'{}');bk=JSON.parse(localStorage.getItem('jpt-book')||'{}');mine=JSON.parse(localStorage.getItem('jpt-mine')||'{}');const r=localStorage.getItem('jpt-rate');if(r)rate=+r;const sh=localStorage.getItem('jpt-shop');if(sh!=null)shopAmt=+sh;}catch(e){}
@@ -994,9 +1056,24 @@ Rules: include only days/fields that change. When you add, move or remove an act
   try{const prev=JSON.parse(g.prev||'{}');for(const[k,v]of Object.entries(prev)){if(v)await db.doc('edits/'+k).set(v);else await db.doc('edits/'+k).delete()}await db.doc('log/'+g.id).update({undone:true})}catch(x){say('Couldn’t undo, try again.')}});
 })();
 
-let dvDay=1,dvIsOpen=false,dvChk={};try{dvChk=JSON.parse(localStorage.getItem('jpt-dvchk')||'{}')}catch(e){}
+let dvSel=0,dvPh={},dvDay=1,dvIsOpen=false,dvChk={};try{dvChk=JSON.parse(localStorage.getItem('jpt-dvchk')||'{}')}catch(e){}
 const dvE=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function dvHotel(i){const c=HOTELS.find(h=>h.nights.includes(i));if(!c)return null;const o=c.opts[stayPick[c.id]||0];return {c,o,first:c.nights[0]===i}}
+
+const DVB=JSON.parse(JSON.stringify(SCHED));
+function dvWiki(key){if(dvPh[key])return dvPh[key];const [dd,kk]=key.split('.'),x=(SCHED[dd]||[])[+kk];if(!x)return Promise.resolve(null);
+ let cache={};try{cache=JSON.parse(localStorage.getItem('jpt-wiki')||'{}')}catch(e){}
+ const base=(DVB[dd]||[])[+kk],title=(base&&base[2]===x[2]&&WIKI[key])||null,ck=title||('q:'+(x[4]||x[2]));
+ if(cache[ck])return dvPh[key]=Promise.resolve(cache[ck]);
+ const keep=v=>{if(v){try{const c=JSON.parse(localStorage.getItem('jpt-wiki')||'{}');c[ck]=v;localStorage.setItem('jpt-wiki',JSON.stringify(c))}catch(e){}}return v};
+ const sumy=t=>fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t.replace(/ /g,'_'))).then(r=>r.ok?r.json():null).then(j=>j&&j.thumbnail?{img:j.thumbnail.source.replace(/\/(\d+)px-/,'/960px-'),thumb:j.thumbnail.source,ex:(j.extract||'').split(/(?<=\.)\s/).slice(0,2).join(' '),url:j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page}:null);
+ const p=(title?sumy(title):fetch('https://en.wikipedia.org/w/rest.php/v1/search/title?q='+encodeURIComponent((x[4]||x[2]).replace(/ Japan$/,''))+'&limit=3').then(r=>r.json()).then(j=>{const pg=(j.pages||[]).find(q=>q.thumbnail);return pg?sumy(pg.key||pg.title):null}))
+  .then(keep).catch(()=>null);
+ return dvPh[key]=p}
+function dvPhotos(){document.querySelectorAll('#dvb [data-th],#dvb [data-ph],#dvb [data-wx]').forEach(el=>{const key=el.dataset.th||el.dataset.ph||el.dataset.wx;dvWiki(key).then(w=>{if(!w||!el.isConnected)return;
+ if(el.dataset.th){const im=new Image();im.alt='';im.src=w.thumb;im.onload=()=>{el.textContent='';el.appendChild(im)}}
+ else if(el.dataset.ph){const im=new Image();im.alt='';im.src=w.img;im.onerror=()=>{im.src=w.thumb};im.onload=()=>{if(!el.querySelector('img')){el.textContent='';el.appendChild(im);if(w.url&&/^https:/.test(w.url)){const a=document.createElement('a');a.className='dv2-cred';a.href=w.url;a.target='_blank';a.rel='noopener';a.textContent='Photo: Wikipedia';el.appendChild(a)}}}}
+ else if(w.ex)el.textContent=w.ex})})}
 function dvRender(){
  const i=dvDay-1,d=D[i];if(!d)return;const legs=TRANS[i]||[],t=TYPE[d[10]];
  document.getElementById('dvc').innerHTML=D.map((x,k)=>`<button data-dv="${k+1}" class="${k===i?'on':''}">${k+1}<small>${dvE(x[0].split(' ').slice(1).join(' '))}</small></button>`).join('');
@@ -1008,34 +1085,39 @@ function dvRender(){
  if(prevH&&(!h||prevH.c!==h.c))chk.unshift('Check out of '+prevH.o.name+' (bags!)');
  const wp=(d[12]||[]).filter(Boolean);
  const fullRoute=wp.length>1?'https://www.google.com/maps/dir/?api=1&travelmode=transit&origin='+encodeURIComponent(wp[0]+', Japan')+'&destination='+encodeURIComponent(wp[wp.length-1]+', Japan')+(wp.length>2?'&waypoints='+encodeURIComponent(wp.slice(1,-1).map(x=>x+', Japan').join('|')):''):'';
- const sc=(SCHED[dvDay]||[]),ph=q=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q+' Japan'),mp=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+', Japan');
+ const sc=(SCHED[dvDay]||[]),mp=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+', Japan'),ph=q=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q+' Japan');
  const fm=m=>m>=60?Math.floor(m/60)+' hr'+(m%60?' '+m%60+' min':''):m+' min';
- document.getElementById('dvb').innerHTML=`<div class="dv-kick">Day ${dvDay} of ${D.length} · ${dvE(d[0])} · ${dvE(t?t[0]:'')}</div><h2>${dvE(d[1])}</h2>
- <div class="dv-stats"><div><small>Today for 2</small><b>${money(tot)}</b></div><div><small>Each</small><b>${money(tot/2)}</b></div><div><small>Time on trains/buses</small><b>~${fm(mins)}</b></div><div><small>Tickets today</small><b>${money(d[8])}</b></div><div><small>Sleep</small><b>${h?dvE(h.o.name):'✈️ Home'}</b></div></div>
- <div class="dv-grid"><div>
- ${sc.length?`<h3 class="dv-sec" style="margin-top:0">🗓 Today’s plan</h3><div class="dv-plan">${sc.map(x=>`<div class="dv-it"><div class="tm">${dvE(x[0])}<span>${dvE(x[1])}</span></div><div><h5>${dvE(x[2])}</h5><p>${dvE(x[3])}</p><div class="dv-lk"><a href="${ph(x[4]||x[2])}" target="_blank" rel="noopener">📷 Photos</a><a href="${mp(x[4]||x[2])}" target="_blank" rel="noopener">📍 Map</a></div></div></div>`).join('')}</div>`:`<div class="dv-card"><h4>⭐ The main thing</h4><p>${dvE(d[3])}</p></div>`}
- ${legs.length?`<h3 class="dv-sec">🚆 How we get around (${legs.length} steps)</h3><div class="dv-legs">${legs.map(g=>`<div class="dv-leg"><span style="font-size:18px">${dvE(g[0])}</span><span><b>${dvE(g[1])} → ${dvE(g[2])}</b><small>${dvE(g[3])} · ~${fm(+g[4]||0)}${g[5]?' · '+money(g[5])+' each':''}${g[6]?' · <span class="dv-bk">book ahead</span>':''}</small></span><a href="${legURL(g)}" target="_blank" rel="noopener">route ↗</a></div>`).join('')}</div>`:''}
- </div><div>
- ${fullRoute?`<a class="dv-btn" href="${fullRoute}" target="_blank" rel="noopener">🗺 Whole day in Google Maps</a>`:''}
- <div class="dv-card"><h4>✨ In short</h4><p>${dvE(d[3])}</p>${d[4]?`<div class="lbl">Walk / hike</div><p>${dvE(d[4])}</p>`:''}${d[13]?`<div class="lbl">Evening</div><p>${dvE(d[13])}</p>`:''}</div>
- <div class="dv-card dv-check"><h4>✅ Checklist</h4>${chk.map(c=>{const key=dvDay+':'+c;return `<label><input type="checkbox" data-ck="${dvE(key)}"${dvChk[key]?' checked':''}><span>${dvE(c)}</span></label>`}).join('')}</div>
- <div class="dv-card"><h4>📝 Good to know</h4>${d[9]?`<p>${dvE(d[9])}</p>`:''}<div class="lbl">Crowds & timing</div><p>${dvE(TR[i]||'')}</p><div class="lbl">Tickets & passes</div><p>${dvE(FUEL[i]||'')}</p></div>
- ${d[5]&&d[5]!=='—'?`<div class="dv-card"><h4>😴 If we’re tired</h4><p>${dvE(d[5])}</p></div>`:''}
- <div class="dv-card"><h4>🛏 Where we sleep</h4><p>${h?`${dvE(h.o.name)} · ${dvE(h.c.city)} · ${money(h.o.est)} a night for 2 · <a href="${mp(h.o.q)}" target="_blank" rel="noopener">map ↗</a>`:'Flying home ✈️'}</p></div>
- ${area?`<div class="dv-card"><h4>🔄 Plan B nearby</h4>${area[1].slice(0,4).map(a=>`<p style="margin:6px 0"><b>${dvE(a[0])}</b> <span style="color:var(--muted);font-size:12.5px">${dvE(a[1])}</span><br><span style="font-size:14px">${dvE(a[2])}</span></p>`).join('')}</div>`:''}
- </div></div>`;
+ if(dvSel>=sc.length)dvSel=0;
+ const dir=(a,b)=>'https://www.google.com/maps/dir/?api=1&travelmode=transit&origin='+encodeURIComponent(a+', Japan')+'&destination='+encodeURIComponent(b+', Japan');
+ const detail=(x,k,inline)=>`<div class="dv2-photo" data-ph="${dvDay}.${k}">${dvE(x[1])}</div><div class="dv2-body">${inline?'':`<div class="dv2-t">${dvE(x[0])}</div><h3>${dvE(x[2])}</h3>`}<p>${dvE(x[3])}</p><p class="dv2-wiki" data-wx="${dvDay}.${k}"></p><div class="dv2-btns"><a href="${mp(x[4]||x[2])}" target="_blank" rel="noopener">📍 Map</a>${k>0?`<a href="${dir(sc[k-1][4]||sc[k-1][2],x[4]||x[2])}" target="_blank" rel="noopener">🚆 How to get here</a>`:''}<a href="${ph(x[4]||x[2])}" target="_blank" rel="noopener">📷 More photos</a></div></div>`;
+ const sum=(t,b)=>b?`<details><summary>${t}</summary><div class="in">${b}</div></details>`:'';
+ document.getElementById('dvb').innerHTML=`<div class="dv2-head"><div class="dv-kick">Day ${dvDay} of ${D.length} · ${dvE(d[0])}</div><h2>${dvE(d[1])}</h2>
+ <div class="dv2-pills"><span>💴 ${money(tot/2)} each</span><span>🚆 ~${fm(mins)} on trains</span><span>🛏 ${h?dvE(h.o.name):'Flying home ✈️'}</span></div></div>
+ <div class="dv2-wrap"><div><div class="dv2-list">${sc.map((x,k)=>`<div class="dv2-it${k===dvSel?' on':''}" data-it="${k}"><div class="dv2-row"><div class="dv2-em" data-th="${dvDay}.${k}">${dvE(x[1])}</div><div><div class="dv2-t">${dvE(x[0])}</div><div class="dv2-ti">${dvE(x[2])}</div><div class="dv2-d">${dvE(x[3])}</div></div><span class="dv2-chev">${k===dvSel?'▾':'›'}</span></div>${k===dvSel?`<div class="dv2-inline">${detail(x,k,true)}</div>`:''}</div>`).join('')||`<p>${dvE(d[3])}</p>`}</div>
+ <div class="dv2-more">
+ ${fullRoute?`<a class="dv-btn" style="margin:0" href="${fullRoute}" target="_blank" rel="noopener">🗺 Open the whole day in Google Maps</a>`:''}
+ ${sum('🚆 Getting around, step by step',legs.map(g=>`<p>${dvE(g[0])} <b>${dvE(g[1])} → ${dvE(g[2])}</b><br><span style="color:var(--muted)">${dvE(g[3])} · ~${fm(+g[4]||0)}${g[5]?' · '+money(g[5])+' each':''}${g[6]?' · <span class="dv-bk">book ahead</span>':''}</span> <a href="${legURL(g)}" target="_blank" rel="noopener" style="color:#8ab4f8">route ↗</a></p>`).join(''))}
+ ${sum('💡 Tips & tickets',(d[9]?`<p>${dvE(d[9])}</p>`:'')+`<p><b>Crowds:</b> ${dvE(TR[i]||'')}</p><p><b>Tickets:</b> ${dvE(FUEL[i]||'')}</p>`)}
+ ${sum('✅ Checklist','<div class="dv-check">'+chk.map(c=>{const key=dvDay+':'+c;return `<label><input type="checkbox" data-ck="${dvE(key)}"${dvChk[key]?' checked':''}><span>${dvE(c)}</span></label>`}).join('')+'</div>')}
+ ${d[5]&&d[5]!=='—'?sum('😴 If we’re tired',`<p>${dvE(d[5])}</p>`):''}
+ ${sum('🛏 Where we sleep',h?`<p>${dvE(h.o.name)} · ${dvE(h.c.city)} · ${money(h.o.est)} a night for 2 · <a href="${mp(h.o.q)}" target="_blank" rel="noopener" style="color:#8ab4f8">map ↗</a></p>`:'<p>Flying home ✈️</p>')}
+ ${area?sum('🔄 Plan B nearby',area[1].slice(0,4).map(a=>`<p><b>${dvE(a[0])}</b> <span style="color:var(--muted);font-size:12.5px">${dvE(a[1])}</span><br>${dvE(a[2])}</p>`).join('')):''}
+ </div></div>
+ <div class="dv2-side">${sc[dvSel]?`<div class="dv2-card">${detail(sc[dvSel],dvSel,false)}</div>`:''}</div></div>`;
+ dvPhotos();
  document.getElementById('dvp').disabled=dvDay<=1;document.getElementById('dvn').disabled=dvDay>=D.length;
  const on=document.querySelector('#dvc .on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
 }
 function dvOpen(n){dvDay=Math.min(D.length,Math.max(1,n||sel||1));dvIsOpen=true;document.getElementById('dv').classList.add('on');document.body.classList.add('dv-open');dvRender();document.getElementById('dv').scrollTop=0}
 function dvClose(){dvIsOpen=false;document.getElementById('dv').classList.remove('on');document.body.classList.remove('dv-open')}
-function dvGo(n){if(n<1||n>D.length)return;dvDay=n;dvRender();document.getElementById('dv').scrollTop=0}
+function dvGo(n){if(n<1||n>D.length)return;dvDay=n;dvSel=0;dvRender();document.getElementById('dv').scrollTop=0}
 function dvToday(){const now=new Date(),start=new Date(2027,4,11);const k=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-start)/864e5)+1;return k>=1&&k<=D.length?k:0}
 document.getElementById('dvnav').addEventListener('click',e=>{e.preventDefault();dvOpen(dvToday()||sel||1)});
 document.getElementById('dvx').addEventListener('click',dvClose);
 document.getElementById('dvp').addEventListener('click',()=>dvGo(dvDay-1));
 document.getElementById('dvn').addEventListener('click',()=>dvGo(dvDay+1));
 document.getElementById('dvtoday').addEventListener('click',()=>{const k=dvToday();if(k)dvGo(k);else{const b=document.getElementById('dvtoday');b.textContent='Trip starts May 11';setTimeout(()=>b.textContent='Today',1800)}});
+document.getElementById('dvb').addEventListener('click',e=>{if(e.target.closest('a,details,input,label'))return;const it=e.target.closest('[data-it]');if(!it)return;const k=+it.dataset.it;if(k===dvSel&&innerWidth<900){dvSel=-1}else dvSel=k;const y=document.getElementById('dv').scrollTop;dvRender();document.getElementById('dv').scrollTop=y;if(innerWidth<900&&dvSel>=0){const t=document.querySelector('#dvb [data-it="'+k+'"]');if(t)t.scrollIntoView({block:'nearest'})}});
 document.getElementById('dvc').addEventListener('click',e=>{const b=e.target.closest('button[data-dv]');if(b)dvGo(+b.dataset.dv)});
 document.getElementById('dvb').addEventListener('change',e=>{const c=e.target.closest('input[data-ck]');if(!c)return;dvChk[c.dataset.ck]=c.checked;try{localStorage.setItem('jpt-dvchk',JSON.stringify(dvChk))}catch(x){}});
 document.addEventListener('keydown',e=>{if(!dvIsOpen)return;if(e.key==='Escape')dvClose();if(e.key==='ArrowRight')dvGo(dvDay+1);if(e.key==='ArrowLeft')dvGo(dvDay-1)});

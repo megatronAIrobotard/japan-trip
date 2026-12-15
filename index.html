@@ -369,6 +369,7 @@ body.dv-open{overflow:hidden}
  window.tripPass={has:!!code,set:c=>{if(!c||c.trim().length<4)return;try{localStorage.setItem('jpt-pass',c.trim())}catch(e){}location.reload()},clear:()=>{try{localStorage.removeItem('jpt-pass')}catch(e){}location.reload()},setup:{db:!!okFb,ai:!!C.aiUrl}};
 })();
 </script>
+<script src="stations.js" defer></script>
 </head>
 <body>
 <header class="band">
@@ -1250,19 +1251,25 @@ function tgDist(a,b,c,d){const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-
 function tgClock(m){const h=Math.floor(m/60)%24,mm=String(m%60).padStart(2,'0');return (h%12||12)+':'+mm+(h<12?' am':' pm')}
 function tgJST(){if(tgFake.on&&tgFake.min!=null)return tgFake.min;const n=new Date(Date.now()+9*3600e3);return n.getUTCHours()*60+n.getUTCMinutes()}
 const TG_OVP=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
-async function tgOverpass(q){const tries=TG_OVP.map(u=>fetch(u+'?data='+encodeURIComponent(q),{signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||!Array.isArray(j.elements))throw 0;return j}));
+async function tgOverpass(q){const tries=TG_OVP.map(u=>fetch(u+'?data='+encodeURIComponent(q),{signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||!Array.isArray(j.elements))throw 0;return j}));
  return Promise.any(tries)}
-async function tgStations(){if(!tgPos)return;tgSt=null;tgStMsg='Looking for stations near you…';tgRender();
- const q=`[out:json][timeout:15];(nwr["railway"="station"](around:2000,${tgPos.lat},${tgPos.lon});nwr["railway"="halt"](around:2000,${tgPos.lat},${tgPos.lon}););out center tags 40;`;
- try{const j=await tgOverpass(q);
-  const seen={},out=[];j.elements.forEach(e=>{const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon,tg=e.tags||{};if(la==null)return;const nm=tg['name:en']||tg['name:ja_rm']||tg.name;if(!nm)return;const key=(tg.name||nm).replace(/駅$/,'');
-   const d=tgDist(tgPos.lat,tgPos.lon,la,lo);if(seen[key]&&seen[key].d<=d){if(tg.operator&&!seen[key].ops.includes(tg.operator))seen[key].ops.push(tg.operator);return}
-   const o={en:nm.replace(/ Station$/,''),ja:tg.name&&tg.name!==nm?tg.name:'',la,lo,d,b:tgBear(tgPos.lat,tgPos.lon,la,lo),ops:tg.operator?[tg.operator]:[],sub:tg.station==='subway'||/subway|metro/i.test(tg.network||'')};
-   if(seen[key])o.ops=[...new Set(seen[key].ops.concat(o.ops))];seen[key]=o});
-  for(const k in seen)out.push(seen[k]);out.sort((x,y)=>x.d-y.d);tgSt=out.slice(0,5);tgStMsg=tgSt.length?'':'No stations found within 2 km. Tap “Nearest train station” below, or take a taxi.'}
- catch(x){tgSt=null;tgStMsg='Couldn’t load the station list here (no internet, or this page blocks it). The Google/Apple Maps buttons still work.'}
- tgRender()}
 const tgUber=(la,lo,name)=>`https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[latitude]=${la}&dropoff[longitude]=${lo}&dropoff[nickname]=${encodeURIComponent(name)}`;
+function tgLocalSt(la,lo){if(typeof TG_ST==='undefined'||!TG_ST.length)return [];const seen={},out=[];const cos=Math.cos(la*Math.PI/180);
+ for(const s of TG_ST){const dy=(s[2]-la)*111320,dx=(s[3]-lo)*111320*cos;if(Math.abs(dy)>4000||Math.abs(dx)>4000)continue;const d=Math.hypot(dx,dy);const key=s[1]||s[0];
+  if(seen[key]){if(s[4]&&!seen[key].ops.includes(s[4]))seen[key].ops.push(s[4]);if(d<seen[key].d){seen[key].d=d;seen[key].la=s[2];seen[key].lo=s[3];seen[key].b=tgBear(la,lo,s[2],s[3])}continue}
+  seen[key]={en:(s[0]||s[1]).replace(/ Station$/,''),ja:s[0]&&s[1]&&s[0]!==s[1]?s[1]:'',la:s[2],lo:s[3],d,b:tgBear(la,lo,s[2],s[3]),ops:s[4]?[s[4]]:[],sub:!!s[5]}}
+ for(const k in seen)out.push(seen[k]);return out.sort((x,y)=>x.d-y.d).slice(0,5)}
+async function tgStations(){if(!tgPos)return;const me=tgPos;const loc=tgLocalSt(me.lat,me.lon);
+ if(loc.length){tgSt=loc;tgStMsg='';tgRender();return}
+ tgSt=null;tgStMsg='Looking for stations near you…';tgRender();
+ const q=`[out:json][timeout:15];node["railway"="station"](around:1500,${me.lat},${me.lon});out tags 30;`;
+ try{const j=await tgOverpass(q);if(tgPos!==me)return;
+  const seen={},out=[];j.elements.forEach(e=>{const tg=e.tags||{};const nm=tg['name:en']||tg['name:ja-Latn']||tg['name:ja_rm']||tg.name;if(!nm||e.lat==null)return;const key=tg.name||nm,d=tgDist(me.lat,me.lon,e.lat,e.lon);
+   if(seen[key]){if(tg.operator&&!seen[key].ops.includes(tg.operator))seen[key].ops.push(tg.operator);return}
+   seen[key]={en:nm.replace(/ Station$/,''),ja:tg.name&&tg.name!==nm?tg.name:'',la:e.lat,lo:e.lon,d,b:tgBear(me.lat,me.lon,e.lat,e.lon),ops:tg.operator?[tg.operator]:[],sub:tg.station==='subway'}});
+  for(const k in seen)out.push(seen[k]);out.sort((x,y)=>x.d-y.d);tgSt=out.slice(0,5);tgStMsg=tgSt.length?'':'No station within 1.5 km. Use Google Maps or a taxi.'}
+ catch(x){tgSt=null;tgStMsg='No station nearby in our list, and the online finder didn’t answer. Use “Show me the way”: Google finds it.'}
+ tgRender()}
 function tgMin(s){const w={morning:540,noon:720,afternoon:780,evening:1080,night:1200}[String(s).toLowerCase().replace(/[^a-z]/g,'')];if(w)return w;const m=String(s).match(/(\d{1,2})(?::(\d\d))?\s*(am|pm)/i);if(!m)return null;let h=+m[1]%12;if(/pm/i.test(m[3]))h+=12;return h*60+(+m[2]||0)}
 function tgNextUp(){const k=tgToday(),day=k||1,list=(typeof SCHED!=='undefined'&&SCHED[day])||[];const now=k?tgJST():-1;
  let i=k?list.findIndex(x=>{const a=tgMin(x[0]);return a!=null&&a>now}):0;if(i<0&&k&&!tgHotelFor(day))i=list.length-1;const cur=k?(i<0?list.length-1:i-1):-1;
@@ -1380,6 +1387,7 @@ async function tgCheck(){const c=[];const add=(ok,a,b)=>c.push([ok,a,b]);
  bad=[];for(let d=1;d<D.length;d++){const h=tgHotelFor(d);if(!h)bad.push('night '+d);else if(!(h.ll||HLL[h.name]))bad.push(h.name+' (no pin)')}add(bad.length?0:1,'A hotel every night',bad.length?bad.join(', '):'all good');
  const sf=tgFake;let err='';try{for(let d=1;d<=D.length;d++)for(const mm of[0,360,720,1080,1380]){tgFake={on:true,day:d,min:mm,label:''};tgNextUp();tgFind()}}catch(e){err=String(e)}tgFake=sf;
  add(err?0:1,'Next up at every hour, every day',err||'110 tests ok');
+ add(typeof TG_ST!=='undefined'&&TG_ST.length>1000?1:0,'Offline station list',typeof TG_ST!=='undefined'?TG_ST.length+' stations':'not loaded');(()=>{const r=tgLocalSt(35.6595,139.7005);add(r.length&&/Shibuya/i.test(r[0].en)?1:0,'Nearest station at Shibuya Crossing',r.length?r[0].en+' · '+Math.round(r[0].d)+' m':'none')})();
  add(navigator.geolocation&&isSecureContext?1:0,'Phone location (GPS)',navigator.geolocation&&isSecureContext?'available':'blocked on this page');
  tgChk=c.concat([[2,'Station finder (internet)','testing…']]);tgRender();
  try{const j=await tgOverpass('[out:json][timeout:10];nwr["railway"="station"](around:500,35.6595,139.7005);out center 3;');tgChk[tgChk.length-1]=[j.elements&&j.elements.length?1:0,'Station finder (internet)',(j.elements||[]).length+' stations near Shibuya']}

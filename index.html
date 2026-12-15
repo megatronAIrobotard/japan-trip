@@ -1412,6 +1412,7 @@ function tgTestSec(){const d=tgFake.day||'',m=tgFake.min;
  <input id="tgftime" type="time" value="${m!=null?String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):''}">
  <div><button class="tg-btn big" data-tgtest="time">▶️ Apply</button><button class="tg-btn" data-tgtest="t:08:00">8am</button><button class="tg-btn" data-tgtest="t:13:00">1pm</button><button class="tg-btn" data-tgtest="t:19:00">7pm</button><button class="tg-btn" data-tgtest="t:22:45">10:45pm</button><button class="tg-btn" data-tgtest="t:00:30">12:30am</button></div></div>
  <p style="color:var(--muted);font-size:13px">Time = Japan time. Pins and times only change this page, nothing is saved.</p></div>
+ <div class="tg-card"><h4>🛤️ Check all routes (all 22 days)</h4><p style="color:var(--muted);font-size:13.5px">Finds every ride’s start and end on the map and flags anything that looks wrong.</p><button class="tg-btn big" data-tgtest="routes">Check routes</button><div id="tgrtout"></div></div>
  <div class="tg-card"><h4>✅ Self-check everything</h4><button class="tg-btn big" data-tgtest="check">Run check</button>${tgChk?`<div style="margin-top:8px">${tgChk.map(c=>`<div class="tg-row"><span>${tgE(c[1])}</span><b>${c[0]===1?'✅':c[0]===0?'❌':'⏳'} ${tgE(c[2]||'')}</b></div>`).join('')}</div>`:''}</div>
  ${tgFake.on?`<button class="tg-btn" data-tgtest="off">⏹️ Stop test (back to real)</button>`:''}`}
 async function tgCheck(){const c=[];const add=(ok,a,b)=>c.push([ok,a,b]);
@@ -1434,6 +1435,7 @@ function tgTestClick(a){
  if(a==='paste'){const v=document.getElementById('tgpaste').value,m=v.match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/)||v.match(/[@!]3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);if(!m){document.getElementById('tgpastemsg').textContent='Couldn’t find coordinates. In Google Maps, long-press a spot and copy the numbers.';return}tgPin(m[1],m[2],'📌 pasted pin');return}
  if(a==='time'||a.startsWith('t:')){const dv=document.getElementById('tgfday').value,tv=a.startsWith('t:')?a.slice(2):document.getElementById('tgftime').value;tgFake.on=true;tgFake.day=dv?+dv:(tgFake.day||1);if(tv){const[h,mm]=tv.split(':').map(Number);tgFake.min=h*60+mm}tgTab='find';if(tgW.step>2)tgW.step=2;tgRender();document.getElementById('tg').scrollTop=0;return}
  if(a==='check'){tgCheck();return}
+ if(a==='routes'){const o=document.getElementById('tgrtout');if(typeof rmCheckAll!=='function'){o.textContent='Not available here.';return}o.innerHTML='<p>Checking…</p>';rmCheckAll((d,bad)=>{o.innerHTML='<p>'+d+'/'+TRANS.length+' days checked · '+(bad.length?'⚠️ '+bad.length+' to look at':'✅ all good so far')+'</p>'+bad.map(x=>'<div class="tg-row"><span>'+tgE(x)+'</span></div>').join('')});return}
  if(a==='addr'){tgAddr();return}
  if(a.startsWith('tour:')){const P=tgAllPlaces();tgTourI=(tgTourI+(+a.slice(5))+P.length)%P.length;const p=P[tgTourI];document.getElementById('tgtourlbl').textContent=(tgTourI+1)+'/'+P.length+' · '+p.n;tgDropAt(p.la,p.lo,p.n,15);return}
  if(a==='tourgo'){if(tgDrop)tgPin(tgDrop.la,tgDrop.lo,'🗺️ '+tgDrop.n);else{const l=document.getElementById('tgtourlbl');l.textContent='Tap the map or ▶ first'}return}}
@@ -1551,15 +1553,19 @@ if(location.hash==='#airbnb')bnOpen();
 pick(0);budget();books();
 
 const RM_COL={rail:'#ff1493',walk:'#0091ff',bus:'#ff8c00',air:'#8b5cf6'};
-let rmGeo=(()=>{try{return JSON.parse(localStorage.getItem('jpt-geo')||'{}')}catch(e){return {}}})(),rmRt=(()=>{try{return JSON.parse(localStorage.getItem('jpt-rt2')||'{}')}catch(e){return {}}})(),rmTok=0;
+let rmGeo=(()=>{try{return JSON.parse(localStorage.getItem('jpt-geo2')||'{}')}catch(e){return {}}})(),rmRt=(()=>{try{return JSON.parse(localStorage.getItem('jpt-rt2')||'{}')}catch(e){return {}}})(),rmTok=0;
 const rmNorm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\b(station|sta\.?|port|bus terminal|bus center|bus centre|terminal)\b/g,'').replace(/[^a-z0-9]/g,'');
-function rmSave(){try{localStorage.setItem('jpt-geo',JSON.stringify(rmGeo));const k=Object.keys(rmRt);if(k.length>400)k.slice(0,100).forEach(x=>delete rmRt[x]);localStorage.setItem('jpt-rt2',JSON.stringify(rmRt))}catch(e){}}
+function rmSave(){try{localStorage.setItem('jpt-geo2',JSON.stringify(rmGeo));const k=Object.keys(rmRt);if(k.length>400)k.slice(0,100).forEach(x=>delete rmRt[x]);localStorage.setItem('jpt-rt2',JSON.stringify(rmRt))}catch(e){}}
+const RM_FIX={};
+const rmLimit=(l,kind)=>{const m=+l[4]||10;return kind==='walk'?m*0.11+0.6:kind==='bus'?m*1.2+2:kind==='air'?m*0.6+2:m*1.6+1.5};
 function rmNear(c,list){if(!c||list.length<2)return list[0];return list.slice().sort((a,b)=>Math.hypot(a[0]-c[0],a[1]-c[1])-Math.hypot(b[0]-c[0],b[1]-c[1]))[0]}
 async function rmWhere(name,near,dayN){const key=name;if(rmGeo[key])return rmGeo[key];const nn=rmNorm(name);let hit=null;
  for(const c of HOTELS)for(const o of c.opts){const ll=o.ll||HLL[o.name];if(ll&&rmNorm(o.name)===nn)hit=[ll[1],ll[0]]}
  if(!hit){const ss=S.filter(s=>{const a=rmNorm(s[0].replace(/\(.*\)/,''));return a&&(a===nn||(a.length>4&&nn.includes(a))||(nn.length>4&&a.includes(nn)))});if(ss.length)hit=rmNear(near,ss.map(s=>[s[2],s[1]]))}
  if(!hit&&/station|sta\b/i.test(name)&&typeof TG_ST!=='undefined'){const cand=TG_ST.filter(s=>rmNorm(s[0])===nn||(s[1]&&name.includes(s[1])));if(cand.length)hit=rmNear(near,cand.map(s=>[s[2],s[3]]))}
- if(!hit){try{const c=near||[35.7,137.3];const r=await fetch('https://photon.komoot.io/api/?limit=3&lang=en&lat='+c[0]+'&lon='+c[1]+'&bbox=122,24,154,46&q='+encodeURIComponent(name),{signal:AbortSignal.timeout(8000)});const j=await r.json();const f=(j.features||[])[0];if(f)hit=[f.geometry.coordinates[1],f.geometry.coordinates[0]]}catch(e){}}
+ if(!hit&&RM_FIX[name])hit=RM_FIX[name];
+ if(!hit){for(const ti of [name,name.replace(/,.*$/,'')]){try{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(ti.replace(/ /g,'_')),{signal:AbortSignal.timeout(8000)});if(r.ok){const j=await r.json();if(j.coordinates&&j.coordinates.lat>24&&j.coordinates.lat<46&&j.coordinates.lon>122){const c=[j.coordinates.lat,j.coordinates.lon];if(!near||rmKm(near,c)<60){hit=c;break}}}}catch(e){}}}
+ if(!hit){try{const c=near||[35.7,137.3];const r=await fetch('https://photon.komoot.io/api/?limit=5&lang=en&lat='+c[0]+'&lon='+c[1]+'&bbox=122,24,154,46&q='+encodeURIComponent(name),{signal:AbortSignal.timeout(8000)});const j=await r.json();const fs=(j.features||[]).map(f=>[f.geometry.coordinates[1],f.geometry.coordinates[0]]);if(fs.length)hit=near?rmNear(near,fs):fs[0]}catch(e){}}
  if(hit){hit=[+hit[0].toFixed(5),+hit[1].toFixed(5)];rmGeo[key]=hit}return hit}
 function rmKind(l){const h=l[3]+' '+l[0];if(/🚡|⛴|ropeway|cable car|ship|ferry|boat/i.test(h))return 'air';if(l[7]==='walking'||l[7]==='bicycling'||/🚶|🛴|walk|scooter/i.test(h))return 'walk';if(/🚌|bus/i.test(h))return 'bus';return 'rail'}
 const rmKm=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.hypot(x,y)*6371};
@@ -1569,10 +1575,14 @@ async function rmPath(kind,a,b){const key=kind+':'+a.join(',')+':'+b.join(',');i
  try{if(kind==='rail'){for(const alt of [0,1]){const r=await fetch('https://brouter.de/brouter?lonlats='+ll(a)+'|'+ll(b)+'&profile=rail&alternativeidx='+alt+'&format=geojson',{signal:AbortSignal.timeout(15000)});if(!r.ok)continue;const j=await r.json();const q=j.features[0].geometry.coordinates.map(c=>[c[1],c[0]]);if(rmSane(q,a,b,1.7)){pts=q;break}}}
   else if(kind==='walk'||kind==='bus'){const pr=kind==='walk'?'routed-foot':'routed-car';const r=await fetch('https://routing.openstreetmap.de/'+pr+'/route/v1/driving/'+ll(a)+';'+ll(b)+'?overview=full&geometries=geojson',{signal:AbortSignal.timeout(15000)});const j=await r.json();if(j.code==='Ok'){const q=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);if(rmSane(q,a,b,kind==='walk'?2.2:2.5))pts=q}}}catch(e){}
  if(pts&&pts.length>1){const s=Math.max(1,Math.floor(pts.length/400));pts=pts.filter((p,i)=>i%s===0||i===pts.length-1).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);rmRt[key]=pts;return pts}rmRt[key]='x';return null}
+async function rmCheckAll(out){const bad=[];let done=0;for(let n=1;n<=TRANS.length;n++){const legs=TRANS[n-1]||[];const ss=S.filter(s=>(s[7]||[]).includes(n));let near=ss.length?[ss[0][2],ss[0][1]]:null;
+  for(const l of legs){const a=await rmWhere(l[1],near,n);if(a)near=a;let b=await rmWhere(l[2],near,n);const kind=rmKind(l);if(a&&b&&rmKm(a,b)>rmLimit(l,kind)){delete rmGeo[l[2]];const b2=await rmWhere(l[2],a,n);if(b2&&rmKm(a,b2)<rmKm(a,b))b=b2}
+   if(!a||!b)bad.push('Day '+n+': can’t find '+(!a?l[1]:l[2]));else if(rmKm(a,b)>rmLimit(l,kind))bad.push('Day '+n+': '+l[1]+' → '+l[2]+' is '+rmKm(a,b).toFixed(1)+' km for '+l[4]+' min ('+kind+')');if(b)near=b}
+  done++;if(out)out(done,bad)}rmSave();return bad}
 async function rmRoutes(n){const tok=++rmTok,L=window.L,legs=(TRANS[n-1]||[]);if(!legs.length)return;const grp=L.layerGroup().addTo(rmLayer);
  const status=document.getElementById('rmstat');if(status)status.textContent='Drawing today’s routes…';
  const ss=S.filter(s=>(s[7]||[]).includes(n));let near=ss.length?[ss.reduce((a,s)=>a+s[2],0)/ss.length,ss.reduce((a,s)=>a+s[1],0)/ss.length]:null;const all=[];
- for(let i=0;i<legs.length;i++){const l=legs[i];if(tok!==rmTok)return;const a=await rmWhere(l[1],near,n);if(a)near=a;const b=await rmWhere(l[2],near,n);if(!a||!b||(a[0]===b[0]&&a[1]===b[1]))continue;const kind=rmKind(l);
+ for(let i=0;i<legs.length;i++){const l=legs[i];if(tok!==rmTok)return;const a=await rmWhere(l[1],near,n);if(a)near=a;let b=await rmWhere(l[2],near,n);const kind=rmKind(l);if(a&&b&&rmKm(a,b)>rmLimit(l,kind)){delete rmGeo[l[2]];const b2=await rmWhere(l[2],a,n);if(b2&&rmKm(a,b2)<rmKm(a,b))b=b2}if(!a||!b||(a[0]===b[0]&&a[1]===b[1]))continue;
   let pts=await rmPath(kind,a,b);if(tok!==rmTok)return;const exact=!!pts;if(!pts)pts=[a,b];all.push(...pts);
   const col=RM_COL[kind],dash=kind==='walk'?'2 10':kind==='air'?'10 8':null;
   L.polyline(pts,{color:'#fff',weight:11,opacity:.95,lineCap:'round'}).addTo(grp);

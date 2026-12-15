@@ -1304,7 +1304,7 @@ function tgFind(){const k=tgToday(),day=k||1,ho=tgHotelFor(day),t=tgJST(),late=k
   <details class="tg-card"><summary style="cursor:pointer;font-weight:700">🆘 Lost? Phrases</summary><div class="tg-row"><span>Where’s the station?</span><b>駅はどこですか？</b></div><div class="tg-row"><span>I want to go here</span><b>ここに行きたいです。</b></div><div class="tg-row"><span>Which platform?</span><b>何番線ですか？</b></div><div class="tg-row"><span>I’m lost</span><b>道に迷いました。</b></div><p style="color:var(--muted);font-size:13px">Koban 交番 = police box, 24/7 help · 110 police · 119 ambulance</p></details>`}
  return h}
 function tgWizMap(){const el=document.getElementById('tgwmap');if(!el)return;tgLeaflet(()=>{if(!document.getElementById('tgwmap'))return;if(tgWMap){tgWMap.remove();tgWMap=null;tgWMk=null}el.textContent='';
- tgWMap=window.L.map(el).setView(tgPos?[tgPos.lat,tgPos.lon]:[35.68,139.73],tgPos?15:12);window.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap © CARTO'}).addTo(tgWMap);
+ tgWMap=window.L.map(el).setView(tgPos?[tgPos.lat,tgPos.lon]:[35.68,139.73],tgPos?15:12);window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(tgWMap);
  tgAllPlaces().forEach(p=>window.L.circleMarker([p.la,p.lo],{radius:p.h?7:5,color:'#fff',weight:2,fillColor:p.h?'#a78bfa':'#22c55e',fillOpacity:1}).addTo(tgWMap).bindTooltip(p.n));
  tgWMap.on('click',e=>{const la=+e.latlng.lat.toFixed(5),lo=+e.latlng.lng.toFixed(5);if(tgWMk)tgWMk.remove();tgWMk=window.L.marker([la,lo]).addTo(tgWMap);tgW.pick={la,lo};const b=document.getElementById('tgwmapok');if(b){b.disabled=false;b.style.opacity=1}})})}
 function tgSetFrom(f){tgW.from=f;tgW.step=2;tgW.mapMode=tgW.typeMode=tgW.toType=false;if(f.la!=null){tgPos={lat:f.la,lon:f.lo,acc:0};tgStations()}else{tgSt=null;tgStMsg=''}tgRender();document.getElementById('tg').scrollTop=0}
@@ -1403,7 +1403,7 @@ function tgPopup(la,lo,name){return `<div style="font:14px Roboto,system-ui,sans
 function tgDropAt(la,lo,name,zoom){tgDrop={la,lo,n:name||'Dropped pin'};if(!tgMap)return;if(tgMk)tgMk.remove();tgMk=window.L.marker([la,lo]).addTo(tgMap).bindPopup(tgPopup(la,lo,name)).openPopup();if(zoom)tgMap.flyTo([la,lo],zoom,{duration:.6})}
 function tgInitMap(){const el=document.getElementById('tgmap');if(!el)return;tgLeaflet(()=>{if(!document.getElementById('tgmap'))return;if(tgMap){tgMap.remove();tgMap=null;tgMk=null}
  el.textContent='';tgMap=window.L.map(el,{zoomControl:true}).setView(tgPos?[tgPos.lat,tgPos.lon]:[35.6,137.6],tgPos?14:6);
- window.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'}).addTo(tgMap);
+ window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(tgMap);
  tgAllPlaces().forEach(p=>window.L.circleMarker([p.la,p.lo],{radius:p.h?8:6,color:'#fff',weight:2,fillColor:p.h?'#a78bfa':'#22c55e',fillOpacity:1}).addTo(tgMap).bindPopup(tgPopup(p.la,p.lo,p.n)).on('click',()=>{tgDrop={la:p.la,lo:p.lo,n:p.n}}));
  tgMap.on('click',e=>tgDropAt(+e.latlng.lat.toFixed(5),+e.latlng.lng.toFixed(5),'Dropped pin'));
  if(tgPos)tgDropAt(tgPos.lat,tgPos.lon,tgFake.label||'Current test pin')})}

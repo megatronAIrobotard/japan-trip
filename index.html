@@ -1066,17 +1066,17 @@ function dvHotel(i){const c=HOTELS.find(h=>h.nights.includes(i));if(!c)return nu
 const DVB=JSON.parse(JSON.stringify(SCHED));
 function dvWiki(key){if(dvPh[key])return dvPh[key];const [dd,kk]=key.split('.'),x=(SCHED[dd]||[])[+kk];if(!x)return Promise.resolve(null);
  let cache={};try{cache=JSON.parse(localStorage.getItem('jpt-wiki')||'{}')}catch(e){}
- const base=(DVB[dd]||[])[+kk],title=(base&&base[2]===x[2]&&WIKI[key])||null,ck=(title?'v2:'+key+':'+title:'q:'+(x[4]||x[2]));
+ const base=(DVB[dd]||[])[+kk],title=(base&&base[2]===x[2]&&WIKI[key])||null,ck=(title?'v3:'+key+':'+title:'q:'+(x[4]||x[2]));
  if(cache[ck])return dvPh[key]=Promise.resolve(cache[ck]);
  const keep=v=>{if(v){try{const c=JSON.parse(localStorage.getItem('jpt-wiki')||'{}');c[ck]=v;localStorage.setItem('jpt-wiki',JSON.stringify(c))}catch(e){}}return v};
  const sumy=t=>fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t.replace(/ /g,'_'))).then(r=>r.ok?r.json():null).then(j=>j&&j.thumbnail?{img:j.thumbnail.source.replace(/\/(\d+)px-/,'/960px-'),thumb:j.thumbnail.source,ex:(j.extract||'').split(/(?<=\.)\s/).slice(0,2).join(' '),url:j.content_urls&&j.content_urls.desktop&&j.content_urls.desktop.page}:null);
- const pf=(base&&base[2]===x[2]&&PHOTO[key])||null,com=f=>fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=960&titles='+encodeURIComponent('File:'+f)).then(r=>r.json()).then(j=>{const pg=Object.values((j.query||{}).pages||{})[0]||{},ii=(pg.imageinfo||[])[0];return ii?{img:ii.thumburl,thumb:ii.thumburl.replace(/\/960px-/,'/240px-'),url:ii.descriptionurl}:null}).catch(()=>null);
+ const pf=(base&&base[2]===x[2]&&PHOTO[key])||null,com=f=>fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url&iiurlwidth=960&titles='+encodeURIComponent('File:'+f)).then(r=>r.json()).then(j=>{const pg=Object.values((j.query||{}).pages||{})[0]||{},ii=(pg.imageinfo||[])[0];return ii?{img:ii.thumburl,thumb:ii.thumburl.replace(/\/960px-/,'/250px-'),url:ii.descriptionurl}:null}).catch(()=>null);
  const p0=(title?sumy(title):fetch('https://en.wikipedia.org/w/rest.php/v1/search/title?q='+encodeURIComponent((x[4]||x[2]).replace(/ Japan$/,''))+'&limit=3').then(r=>r.json()).then(j=>{const pg=(j.pages||[]).find(q=>q.thumbnail);return pg?sumy(pg.key||pg.title):null}))
   .catch(()=>null);
  const p=Promise.all([p0,pf?com(pf):null]).then(([w,c])=>{if(c){w=Object.assign({ex:''},w||{},{img:c.img,thumb:c.thumb,url:c.url,src:'Wikimedia Commons'})}return keep(w)}).catch(()=>null);
  return dvPh[key]=p}
 function dvPhotos(){document.querySelectorAll('#dvb [data-th],#dvb [data-ph],#dvb [data-wx]').forEach(el=>{const key=el.dataset.th||el.dataset.ph||el.dataset.wx;dvWiki(key).then(w=>{if(!w||!el.isConnected)return;
- if(el.dataset.th){const im=new Image();im.alt='';im.src=w.thumb;im.onload=()=>{el.textContent='';el.appendChild(im)}}
+ if(el.dataset.th){const im=new Image();im.alt='';im.onerror=()=>{if(im.src!==w.img)im.src=w.img};im.src=w.thumb;im.onload=()=>{el.textContent='';el.appendChild(im)}}
  else if(el.dataset.ph){const im=new Image();im.alt='';im.src=w.img;im.onerror=()=>{im.src=w.thumb};im.onload=()=>{if(!el.querySelector('img')){el.textContent='';el.appendChild(im);if(w.url&&/^https:/.test(w.url)){const a=document.createElement('a');a.className='dv2-cred';a.href=w.url;a.target='_blank';a.rel='noopener';a.textContent='Photo: '+(w.src||'Wikipedia');el.appendChild(a)}}}}
  else if(w.ex)el.textContent=w.ex})})}
 function dvRender(){

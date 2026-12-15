@@ -1551,9 +1551,9 @@ if(location.hash==='#airbnb')bnOpen();
 pick(0);budget();books();
 
 const RM_COL={rail:'#ff1493',walk:'#0091ff',bus:'#ff8c00',air:'#8b5cf6'};
-let rmGeo=(()=>{try{return JSON.parse(localStorage.getItem('jpt-geo')||'{}')}catch(e){return {}}})(),rmRt=(()=>{try{return JSON.parse(localStorage.getItem('jpt-rt')||'{}')}catch(e){return {}}})(),rmTok=0;
+let rmGeo=(()=>{try{return JSON.parse(localStorage.getItem('jpt-geo')||'{}')}catch(e){return {}}})(),rmRt=(()=>{try{return JSON.parse(localStorage.getItem('jpt-rt2')||'{}')}catch(e){return {}}})(),rmTok=0;
 const rmNorm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\b(station|sta\.?|port|bus terminal|bus center|bus centre|terminal)\b/g,'').replace(/[^a-z0-9]/g,'');
-function rmSave(){try{localStorage.setItem('jpt-geo',JSON.stringify(rmGeo));const k=Object.keys(rmRt);if(k.length>400)k.slice(0,100).forEach(x=>delete rmRt[x]);localStorage.setItem('jpt-rt',JSON.stringify(rmRt))}catch(e){}}
+function rmSave(){try{localStorage.setItem('jpt-geo',JSON.stringify(rmGeo));const k=Object.keys(rmRt);if(k.length>400)k.slice(0,100).forEach(x=>delete rmRt[x]);localStorage.setItem('jpt-rt2',JSON.stringify(rmRt))}catch(e){}}
 function rmNear(c,list){if(!c||list.length<2)return list[0];return list.slice().sort((a,b)=>Math.hypot(a[0]-c[0],a[1]-c[1])-Math.hypot(b[0]-c[0],b[1]-c[1]))[0]}
 async function rmWhere(name,near,dayN){const key=name;if(rmGeo[key])return rmGeo[key];const nn=rmNorm(name);let hit=null;
  for(const c of HOTELS)for(const o of c.opts){const ll=o.ll||HLL[o.name];if(ll&&rmNorm(o.name)===nn)hit=[ll[1],ll[0]]}
@@ -1562,10 +1562,13 @@ async function rmWhere(name,near,dayN){const key=name;if(rmGeo[key])return rmGeo
  if(!hit){try{const c=near||[35.7,137.3];const r=await fetch('https://photon.komoot.io/api/?limit=3&lang=en&lat='+c[0]+'&lon='+c[1]+'&bbox=122,24,154,46&q='+encodeURIComponent(name),{signal:AbortSignal.timeout(8000)});const j=await r.json();const f=(j.features||[])[0];if(f)hit=[f.geometry.coordinates[1],f.geometry.coordinates[0]]}catch(e){}}
  if(hit){hit=[+hit[0].toFixed(5),+hit[1].toFixed(5)];rmGeo[key]=hit}return hit}
 function rmKind(l){const h=l[3]+' '+l[0];if(/🚡|⛴|ropeway|cable car|ship|ferry|boat/i.test(h))return 'air';if(l[7]==='walking'||l[7]==='bicycling'||/🚶|🛴|walk|scooter/i.test(h))return 'walk';if(/🚌|bus/i.test(h))return 'bus';return 'rail'}
-async function rmPath(kind,a,b){const key=kind+':'+a.join(',')+':'+b.join(',');if(rmRt[key])return rmRt[key];const ll=p=>p[1]+','+p[0];let pts=null;
- try{if(kind==='rail'){const r=await fetch('https://brouter.de/brouter?lonlats='+ll(a)+'|'+ll(b)+'&profile=rail&alternativeidx=0&format=geojson',{signal:AbortSignal.timeout(15000)});if(r.ok){const j=await r.json();pts=j.features[0].geometry.coordinates.map(c=>[c[1],c[0]])}}
-  else if(kind==='walk'||kind==='bus'){const pr=kind==='walk'?'routed-foot':'routed-car';const r=await fetch('https://routing.openstreetmap.de/'+pr+'/route/v1/driving/'+ll(a)+';'+ll(b)+'?overview=full&geometries=geojson',{signal:AbortSignal.timeout(15000)});const j=await r.json();if(j.code==='Ok')pts=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]])}}catch(e){}
- if(pts&&pts.length>1){const s=Math.max(1,Math.floor(pts.length/400));pts=pts.filter((p,i)=>i%s===0||i===pts.length-1).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);rmRt[key]=pts;return pts}return null}
+const rmKm=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.hypot(x,y)*6371};
+const rmLen=p=>{let s=0;for(let i=1;i<p.length;i++)s+=rmKm(p[i-1],p[i]);return s};
+const rmSane=(p,a,b,f)=>p&&p.length>1&&rmLen(p)<=f*rmKm(a,b)+1.2&&rmKm(p[0],a)<1.5&&rmKm(p[p.length-1],b)<1.5;
+async function rmPath(kind,a,b){const key=kind+':'+a.join(',')+':'+b.join(',');if(rmRt[key])return rmRt[key]==='x'?null:rmRt[key];const ll=p=>p[1]+','+p[0];let pts=null;
+ try{if(kind==='rail'){for(const alt of [0,1]){const r=await fetch('https://brouter.de/brouter?lonlats='+ll(a)+'|'+ll(b)+'&profile=rail&alternativeidx='+alt+'&format=geojson',{signal:AbortSignal.timeout(15000)});if(!r.ok)continue;const j=await r.json();const q=j.features[0].geometry.coordinates.map(c=>[c[1],c[0]]);if(rmSane(q,a,b,1.7)){pts=q;break}}}
+  else if(kind==='walk'||kind==='bus'){const pr=kind==='walk'?'routed-foot':'routed-car';const r=await fetch('https://routing.openstreetmap.de/'+pr+'/route/v1/driving/'+ll(a)+';'+ll(b)+'?overview=full&geometries=geojson',{signal:AbortSignal.timeout(15000)});const j=await r.json();if(j.code==='Ok'){const q=j.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);if(rmSane(q,a,b,kind==='walk'?2.2:2.5))pts=q}}}catch(e){}
+ if(pts&&pts.length>1){const s=Math.max(1,Math.floor(pts.length/400));pts=pts.filter((p,i)=>i%s===0||i===pts.length-1).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);rmRt[key]=pts;return pts}rmRt[key]='x';return null}
 async function rmRoutes(n){const tok=++rmTok,L=window.L,legs=(TRANS[n-1]||[]);if(!legs.length)return;const grp=L.layerGroup().addTo(rmLayer);
  const status=document.getElementById('rmstat');if(status)status.textContent='Drawing today’s routes…';
  const ss=S.filter(s=>(s[7]||[]).includes(n));let near=ss.length?[ss.reduce((a,s)=>a+s[2],0)/ss.length,ss.reduce((a,s)=>a+s[1],0)/ss.length]:null;const all=[];
@@ -1573,7 +1576,7 @@ async function rmRoutes(n){const tok=++rmTok,L=window.L,legs=(TRANS[n-1]||[]);if
   let pts=await rmPath(kind,a,b);if(tok!==rmTok)return;const exact=!!pts;if(!pts)pts=[a,b];all.push(...pts);
   const col=RM_COL[kind],dash=kind==='walk'?'2 10':kind==='air'?'10 8':null;
   L.polyline(pts,{color:'#fff',weight:11,opacity:.95,lineCap:'round'}).addTo(grp);
-  L.polyline(pts,{color:col,weight:6.5,opacity:1,dashArray:dash,lineCap:'round'}).addTo(grp).bindPopup(`<div class="rm-pop"><b>${i+1}. ${tgE(l[1])} → ${tgE(l[2])}</b><br><small>${tgE(l[3])} · ${l[4]} min${l[5]?' · ¥'+l[5]+' each':''}${exact?'':' · (straight line: exact path not found)'}</small><br><a href="${tgDir(l[1],l[2],l[7]==='bicycling'?'walking':l[7])}" target="_blank" rel="noopener">Directions ↗</a></div>`);
+  L.polyline(pts,{color:col,weight:6.5,opacity:1,dashArray:dash,lineCap:'round'}).addTo(grp).bindPopup(`<div class="rm-pop"><b>${i+1}. ${tgE(l[1])} → ${tgE(l[2])}</b><br><small>${tgE(l[3])} · ${l[4]} min${l[5]?' · ¥'+l[5]+' each':''}${exact?'':' · (direct line)'}</small><br><a href="${tgDir(l[1],l[2],l[7]==='bicycling'?'walking':l[7])}" target="_blank" rel="noopener">Directions ↗</a></div>`);
   L.marker(a,{icon:L.divIcon({className:'',html:`<div style="width:24px;height:24px;border-radius:50%;background:${col};color:#fff;font:800 13px Roboto,sans-serif;display:grid;place-items:center;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">${i+1}</div>`,iconSize:[24,24],iconAnchor:[12,12]})}).addTo(grp);
   near=b;rmSave()}
  if(tok!==rmTok)return;if(all.length)rm.flyToBounds(all,{padding:[30,30],maxZoom:16,duration:.6});if(status)status.textContent=''}

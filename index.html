@@ -1249,9 +1249,12 @@ function tgBear(a,b,c,d){const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),x
 function tgDist(a,b,c,d){const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*6371000}
 function tgClock(m){const h=Math.floor(m/60)%24,mm=String(m%60).padStart(2,'0');return (h%12||12)+':'+mm+(h<12?' am':' pm')}
 function tgJST(){if(tgFake.on&&tgFake.min!=null)return tgFake.min;const n=new Date(Date.now()+9*3600e3);return n.getUTCHours()*60+n.getUTCMinutes()}
+const TG_OVP=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+async function tgOverpass(q){const tries=TG_OVP.map(u=>fetch(u+'?data='+encodeURIComponent(q),{signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||!Array.isArray(j.elements))throw 0;return j}));
+ return Promise.any(tries)}
 async function tgStations(){if(!tgPos)return;tgSt=null;tgStMsg='Looking for stations near you…';tgRender();
  const q=`[out:json][timeout:15];(nwr["railway"="station"](around:2000,${tgPos.lat},${tgPos.lon});nwr["railway"="halt"](around:2000,${tgPos.lat},${tgPos.lon}););out center tags 40;`;
- try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(!r.ok)throw 0;const j=await r.json();
+ try{const j=await tgOverpass(q);
   const seen={},out=[];j.elements.forEach(e=>{const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon,tg=e.tags||{};if(la==null)return;const nm=tg['name:en']||tg['name:ja_rm']||tg.name;if(!nm)return;const key=(tg.name||nm).replace(/駅$/,'');
    const d=tgDist(tgPos.lat,tgPos.lon,la,lo);if(seen[key]&&seen[key].d<=d){if(tg.operator&&!seen[key].ops.includes(tg.operator))seen[key].ops.push(tg.operator);return}
    const o={en:nm.replace(/ Station$/,''),ja:tg.name&&tg.name!==nm?tg.name:'',la,lo,d,b:tgBear(tgPos.lat,tgPos.lon,la,lo),ops:tg.operator?[tg.operator]:[],sub:tg.station==='subway'||/subway|metro/i.test(tg.network||'')};
@@ -1351,7 +1354,7 @@ async function tgCheck(){const c=[];const add=(ok,a,b)=>c.push([ok,a,b]);
  add(err?0:1,'Next up at every hour, every day',err||'110 tests ok');
  add(navigator.geolocation&&isSecureContext?1:0,'Phone location (GPS)',navigator.geolocation&&isSecureContext?'available':'blocked on this page');
  tgChk=c.concat([[2,'Station finder (internet)','testing…']]);tgRender();
- try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent('[out:json][timeout:10];nwr["railway"="station"](around:500,35.6595,139.7005);out center 3;'),headers:{'Content-Type':'application/x-www-form-urlencoded'}});const j=await r.json();tgChk[tgChk.length-1]=[j.elements&&j.elements.length?1:0,'Station finder (internet)',(j.elements||[]).length+' stations near Shibuya']}
+ try{const j=await tgOverpass('[out:json][timeout:10];nwr["railway"="station"](around:500,35.6595,139.7005);out center 3;');tgChk[tgChk.length-1]=[j.elements&&j.elements.length?1:0,'Station finder (internet)',(j.elements||[]).length+' stations near Shibuya']}
  catch(e){tgChk[tgChk.length-1]=[0,'Station finder (internet)','blocked here: works on the shared website']}
  tgRender()}
 function tgTestClick(a){
